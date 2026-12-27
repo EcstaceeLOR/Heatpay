@@ -1,0 +1,253 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 16px var(--gutter) 0;
+  font-weight: 600;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding: 16px var(--gutter) 28px;
+  font-size: 18px;
+}
+
+.head h1 {
+  max-width: 20em;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) 6fr;
+  min-height: 440px;
+  background: var(--haze);
+}
+
+.today {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 20px 24px var(--gutter);
+  background: var(--maroon);
+  color: #fff;
+  font-size: 18px;
+}
+
+.today[data-paid="true"] {
+  background: var(--shade);
+}
+
+.count {
+  display: block;
+  font-family: var(--font-display), sans-serif;
+  font-size: 64px;
+  line-height: 1.1;
+}
+
+.emptyWeek {
+  align-self: center;
+  padding: 24px var(--gutter);
+  font-size: 18px;
+}
+
+.days {
+  display: flex;
+  list-style: none;
+}
+
+.day {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.skipped {
+  display: flex;
+  flex: 0.75 1 0;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 0 8px 24px 14px;
+}
+
+.bar,
+.limit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--high);
+  background: var(--fill, var(--warm));
+}
+
+.limit {
+  height: var(--limit);
+  border-top: 3px dashed var(--on-fill, var(--maroon));
+  background: none;
+}
+
+.label {
+  position: absolute;
+  right: 6px;
+  bottom: 24px;
+  left: 14px;
+  display: flex;
+  flex-direction: column;
+  color: var(--on-fill, var(--maroon));
+}
+
+.high {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(22px, 2.5vw, 32px);
+  line-height: 1.25;
+}
+
+.day[data-level="1"] { --fill: var(--hot-1); --on-fill: #fff; }
+.day[data-level="2"] { --fill: var(--hot-2); --on-fill: #fff; }
+.day[data-level="3"] { --fill: var(--hot-3); --on-fill: #fff; }
+
+.money {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 48px;
+  padding: 24px var(--gutter);
+  background: var(--maroon);
+  color: #fff;
+}
+
+.money strong {
+  margin-right: 4px;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 36px 56px;
+  padding: 40px var(--gutter);
+}
+
+.details > div {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.details h2 {
+  font-size: 24px;
+}
+
+.details p {
+  max-width: 62ch;
+}
+
+.proof {
+  display: grid;
+  gap: 14px;
+  list-style: none;
+}
+
+.proof li {
+  display: grid;
+}
+
+.hash {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.foot {
+  display: grid;
+  gap: 8px;
+  margin-top: auto;
+  padding: 24px var(--gutter) 32px;
+  background: var(--haze);
+}
+
+.foot p {
+  max-width: 76ch;
+}
+
+/* On a phone the week turns on its side: days run down the page and heat grows to the right. */
+@media (max-width: 760px) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .today {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .count {
+    font-size: 44px;
+  }
+
+  .days {
+    flex-direction: column;
+  }
+
+  .day {
+    flex: none;
+    height: 84px;
+  }
+
+  .bar,
+  .limit {
+    top: 0;
+    right: auto;
+    width: var(--high);
+    height: auto;
+  }
+
+  .limit {
+    width: var(--limit);
+    border-top: 0;
+    border-right: 3px dashed var(--on-fill, var(--maroon));
+  }
+
+  .label {
+    top: 0;
+    bottom: 0;
+    left: var(--gutter);
+    display: grid;
+    grid-template-columns: 92px auto;
+    align-content: center;
+    justify-content: start;
+    column-gap: 12px;
+  }
+
+  .high {
+    grid-row: span 3;
+    align-self: center;
+    font-size: 28px;
+  }
+
+  .skipped {
+    flex: none;
+    padding: 14px var(--gutter);
+  }
+}
