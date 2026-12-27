@@ -20,6 +20,8 @@ export type Heatwave = {
   lastDay: number;
   /** When the rule paid for it: before it began, after it began, or never. */
   paid: "before" | "after" | "never";
+  /** The forecast met the rule in time. If it was never paid, the wait after an earlier payout stopped it. */
+  forecast: boolean;
   real: number[];
   limit: number[];
 };
@@ -69,8 +71,12 @@ const gaps = [results.main, results.fresh].flatMap(({ payouts, heatwaves }) => [
   ...payouts.flatMap(({ forecast, real, limit }) => [...aboveLimit(forecast, limit), ...aboveLimit(real, limit)]),
   ...heatwaves.flatMap(({ real, limit }) => aboveLimit(real, limit)),
 ]);
-const lowest = Math.min(...gaps) - ROOM;
+/** One stormy day fell far below its limit. Drawing it to scale would flatten everything else. */
+const FLOOR = -300;
+const lowest = Math.max(Math.min(...gaps), FLOOR) - ROOM;
 const highest = Math.max(...gaps) + ROOM;
 
+export const isOffScale = (gap: number) => gap < FLOOR;
+
 /** How high to draw a gap from the limit, as a percentage of the picture. */
-export const heightOf = (gap: number) => ((gap - lowest) / (highest - lowest)) * 100;
+export const heightOf = (gap: number) => ((Math.max(gap, FLOOR) - lowest) / (highest - lowest)) * 100;

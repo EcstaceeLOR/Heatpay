@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { countries, getCity, type CityId } from "@/lib/cities";
 import { longDate, shortDate } from "@/lib/fundView";
-import { aboveLimit, heightOf, results, split, worstShortfall, type Heatwave, type Payout } from "@/lib/results";
+import { aboveLimit, heightOf, isOffScale, results, split, worstShortfall, type Heatwave, type Payout } from "@/lib/results";
 import styles from "./results.module.css";
 
 export const metadata: Metadata = {
@@ -19,12 +19,15 @@ const degrees = (value: number) => `${(value / 100).toFixed(1)}°`;
 const name = (town: CityId) => getCity(town).name;
 const count = (number: number, word: string) => `${number.toLocaleString("en")} ${word}${number === 1 ? "" : "s"}`;
 const listOf = (towns: readonly CityId[]) => new Intl.ListFormat("en-GB").format(towns.map(name));
+/** Fill the page's width, with up to seven pictures in a row. */
+const columns = (pictures: number) => ({ "--columns": Math.min(pictures, 7) }) as CSSProperties;
 const range = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const dates = (first: number, last: number) => range.formatRange(first * 86_400_000, last * 86_400_000);
 const hotDays = ({ real, limit }: Payout) => aboveLimit(real, limit).filter((gap) => gap > 0).length;
 
 export default function ResultsPage() {
   const { right, falseAlarms, before, after, never } = groups;
+  const heldBack = never.filter((wave) => wave.forecast).length;
   const quietTowns = fresh.towns.filter((town) => !fresh.heatwaves.some((wave) => wave.town === town) && !fresh.payouts.some((payout) => payout.town === town));
   return (
     <main className={styles.page}>
@@ -33,7 +36,7 @@ export default function ResultsPage() {
         <span>A test on past forecasts. No money moved.</span>
       </header>
       <div className={styles.head}>
-        <h1>Our rule was right {right.length} times out of {main.payouts.length}. It also missed {count(never.length, "heatwave")}.</h1>
+        <h1>Our rule was right {right.length} times out of&nbsp;{main.payouts.length}. It also missed {count(never.length, "heatwave")}.</h1>
         <p>We took {main.forecasts.toLocaleString("en")} daily Zeus forecasts for {main.towns.length} towns, from {longDate(main.firstForecast)} to {longDate(main.lastForecast)}. We checked when our rule would have paid, and what the weather really did.</p>
       </div>
 
@@ -41,7 +44,7 @@ export default function ResultsPage() {
         <div>
           <h2>When it paid, was it right?</h2>
           <Tally icon="up" number={right.length}>right: at least 2 of the 3 days were unusually hot</Tally>
-          <Tally icon="down" number={falseAlarms.length}>false alarms: the money went out, but the heat did not come</Tally>
+          <Tally icon="down" number={falseAlarms.length}>false alarms: at most 1 of the 3 days was unusually hot</Tally>
         </div>
         <div>
           <h2>When a heatwave came, did it pay?</h2>
@@ -61,22 +64,22 @@ export default function ResultsPage() {
             <li><i className={styles.ring} />What the forecast said</li>
           </ul>
         </div>
-        <ol className={styles.scenes}>{falseAlarms.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
+        <ol className={styles.scenes} style={columns(falseAlarms.length)}>{falseAlarms.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
       </section>
 
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {never.length} heatwaves it missed</h2>
-          <p>Three or more unusually hot days in a row, and workers would have received nothing. The forecast did not show the heat clearly enough, or early enough.</p>
+          <p>Each had three or more unusually hot days in a row, and workers would have received nothing. {never.length - heldBack} times the forecast did not show three such days in a row, 2 to 5 days ahead.{heldBack > 0 && ` ${heldBack} times it did, but our rule waits 7 days after one payout before it pays again.`} The number under each picture is the hottest day.</p>
         </div>
-        <ol className={styles.scenes}>{never.map((wave) => <WaveScene key={`${wave.town}${wave.firstDay}`} {...wave} />)}</ol>
+        <ol className={styles.scenes} style={columns(never.length)}>{never.map((wave) => <WaveScene key={`${wave.town}${wave.firstDay}`} {...wave} />)}</ol>
       </section>
 
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {right.length} times it was right</h2>
         </div>
-        <ol className={styles.scenes}>{right.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
+        <ol className={styles.scenes} style={columns(right.length)}>{right.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
       </section>
 
       <section className={styles.trust}>
@@ -95,7 +98,7 @@ export default function ResultsPage() {
           <p>We picked {listOf(fresh.towns)} before looking at their data, and did not change the rule. It paid {count(fresh.payouts.length, "time")} and was right {count(freshGroups.right.length, "time")}. There was {count(fresh.heatwaves.length, "heatwave")}, and {freshGroups.before.length} was paid before it began. That fits the first test, but it is far too little to prove it.</p>
           {quietTowns.length > 0 && <p>{listOf(quietTowns)} had no heatwave and no payout, so we do not know yet how the rule does there.</p>}
         </div>
-        <ol className={styles.scenes}>{fresh.payouts.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
+        <ol className={styles.scenes} style={columns(fresh.payouts.length)}>{fresh.payouts.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
       </section>
 
       <section className={styles.tables}>
@@ -146,6 +149,7 @@ type SceneProps = { town: CityId; first: number; verdict: string; real: number[]
 
 /** Days as suns above or below the town's limit, which is drawn as the horizon. */
 function Scene({ town, first, verdict, real, limit, forecast }: SceneProps) {
+  const hottest = real.indexOf(Math.max(...real));
   const at = (gap: number) => ({ "--at": `${heightOf(gap)}%` }) as CSSProperties;
   return (
     <li className={styles.scene}>
@@ -161,6 +165,7 @@ function Scene({ town, first, verdict, real, limit, forecast }: SceneProps) {
             <li key={i}>
               {forecast && <i className={styles.ring} style={at(forecast[i]! - limit[i]!)} />}
               <i className={styles.sun} data-up={gap > 0} style={at(gap)} />
+              {isOffScale(gap) && <span className={styles.offScale} style={at(gap)}>{degrees(-gap)} below</span>}
               <span className={styles.tip}>
                 <b>{shortDate(first + i)}</b>
                 <span>Real high {degrees(high)}</span>
@@ -172,7 +177,7 @@ function Scene({ town, first, verdict, real, limit, forecast }: SceneProps) {
         })}
       </ol>
       <ol className={styles.highs}>
-        {real.map((high, i) => <li key={i}>{degrees(high)}</li>)}
+        {real.map((high, i) => <li key={i}>{(forecast || i === hottest) && degrees(high)}</li>)}
       </ol>
     </li>
   );

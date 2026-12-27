@@ -141,7 +141,7 @@
 /* Scenes touch, so their horizons join into one line across the page. */
 .scenes {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   row-gap: 28px;
 }
 
@@ -199,6 +199,17 @@
   height: 16px;
 }
 
+.offScale {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--at) + 14px);
+  left: 0;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+
 .tip {
   position: absolute;
   bottom: calc(100% + 6px);
@@ -227,6 +238,7 @@
   min-width: 0;
   font-size: 14px;
   text-align: center;
+  white-space: nowrap;
 }
 
 .trust {
@@ -301,6 +313,12 @@
 
 .foot p {
   max-width: 60em;
+}
+
+@media (max-width: 1100px) {
+  .scenes {
+    grid-template-columns: repeat(min(var(--columns), 4), minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { heatLimits } from "./cities";
-import { aboveLimit, heightOf, results, split, worstShortfall } from "./results";
+import { aboveLimit, heightOf, isOffScale, results, split, worstShortfall } from "./results";
 
 const tests = [results.main, results.fresh];
 
@@ -50,4 +50,6 @@ it("measures from the limit", () => {
   expect(worstShortfall([payout])).toBe(10);
   expect(heightOf(-50)).toBeLessThan(heightOf(0));
   expect(heightOf(0)).toBeLessThan(heightOf(50));
+  expect(isOffScale(-750)).toBe(true);
+  expect(heightOf(-750)).toBeGreaterThan(0);
 });

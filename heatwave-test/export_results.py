@@ -5,7 +5,7 @@ Uses score_season.py, so the page and the report share one scoring.
 Usage: python export_results.py
 """
 import datetime as d, json
-from score_season import F, SETS, T, TH, events, obs, one, payouts, seen
+from score_season import F, SETS, T, TH, events, obs, one, payouts, seen, windows
 day = lambda x: (x - d.date(1970, 1, 1)).days
 real = lambda c, x: None if obs(c, x) is None else round(obs(c, x) * 100)
 limit = lambda c, x: round(TH[c][x.timetuple().tm_yday] * 100)
@@ -23,7 +23,9 @@ def result(cities):
         for a, b in events(c):
             hits = [r for r, w in P if w <= b and w + 2 * one >= a]
             days = [a + one * i for i in range((b - a).days + 1)]
-            waves.append({"town": c.lower(), "firstDay": day(a), "lastDay": day(b), "paid": "never" if not hits else "before" if min(hits) < a else "after",
+            # Was it forecast in time, so that only the wait after an earlier payout stopped it?
+            forecast = any(w <= b and w + 2 * one >= a and (w - r).days <= 5 for r in F[c] for w in windows(c, r))
+            waves.append({"town": c.lower(), "firstDay": day(a), "lastDay": day(b), "paid": "never" if not hits else "before" if min(hits) < a else "after", "forecast": forecast,
                           "real": [real(c, x) for x in days], "limit": [limit(c, x) for x in days]})
     old = [(c, w) for c in cities for _, w in payouts(c, "old", 7)]
     return {"towns": [c.lower() for c in cities], "forecasts": sum(len(F[c]) for c in cities), "firstForecast": day(min(min(F[c]) for c in cities)), "lastForecast": day(max(max(F[c]) for c in cities)),
@@ -37,5 +39,5 @@ out = {"main": result(SETS["season"]), "fresh": result(SETS["fresh"]),
 with open("../web/src/data/results.json", "w", newline="\n") as f: f.write(json.dumps(out, separators=(",", ":")).replace('{"town"', '\n{"town"') + "\n")
 for name in ("main", "fresh"):
     o = out[name]; how = [e["paid"] for e in o["heatwaves"]]
-    print(name, len(o["payouts"]), "payouts,", sum(p["right"] for p in o["payouts"]), "right;", len(how), "heatwaves,", how.count("before"), "paid before,", how.count("after"), "after,", how.count("never"), "never; first rule", o["firstRule"])
+    print(name, len(o["payouts"]), "payouts,", sum(p["right"] for p in o["payouts"]), "right;", len(how), "heatwaves,", how.count("before"), "paid before,", how.count("after"), "after,", how.count("never"), "never, of which", sum(e["forecast"] for e in o["heatwaves"] if e["paid"] == "never"), "held back by the wait; first rule", o["firstRule"])
 print(out["normalHeat"])
