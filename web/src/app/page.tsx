@@ -8,6 +8,7 @@ export default function Home() {
       <p>So they can afford to stay home. This is a work in progress and uses test money only.</p>
       <Link className={styles.button} href="/start">Start a fund</Link>
       <Link href="/funds/2">See the Beitbridge fund</Link>
+      <Link href="/results">See how often the rule was right</Link>
     </main>
   );
 }

@@ -31,6 +31,22 @@ jobs:
       - run: forge build --sizes
       - run: forge test
 
+  results:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: heatwave-test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The files the app and the contract tests use must be exactly what the forecast test gives.
+      - run: python3 export_limits.py
+      - run: python3 export_fixture.py
+      - run: python3 export_results.py
+      - run: git diff --exit-code
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10
