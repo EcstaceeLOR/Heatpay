@@ -46,6 +46,9 @@ contract HeatPay {
     struct Payout {
         uint32 forecastDay;
         uint32 spellStart;
+        // Workers dealt with so far, in list order.
+        uint32 workersDone;
+        // Total promised to all workers.
         uint128 owed;
     }
 
@@ -54,6 +57,8 @@ contract HeatPay {
     /// @notice The longest a fund can run.
     uint256 public constant MAX_FUND_DAYS = 366;
 
+    /// @notice The most workers one call to `payWorkers` deals with.
+    uint256 public constant MAX_BATCH = 100;
     /// @notice Highs outside this range are refused. Catches mistakes such as sending kelvin.
     int16 public constant LOWEST_HIGH = -5000;
     int16 public constant HIGHEST_HIGH = 6000;
@@ -70,6 +75,9 @@ contract HeatPay {
     mapping(uint256 fundId => address[]) private _workers;
     mapping(uint256 fundId => mapping(uint256 number => Payout)) private _payouts;
     mapping(bytes32 city => Forecast) private _latestForecast;
+
+    /// @notice Money a worker is still due because the token refused an earlier payment.
+    mapping(address worker => uint256) public unclaimed;
 
     event FundCreated(
         uint256 indexed fundId,
@@ -88,6 +96,11 @@ contract HeatPay {
         uint256 indexed fundId, uint256 indexed number, uint32 forecastDay, uint32 spellStart, uint128 owed
     );
 
+    event WorkerPaid(uint256 indexed fundId, uint256 indexed number, address indexed worker, uint256 amount);
+    event PaymentFailed(uint256 indexed fundId, uint256 indexed number, address indexed worker, uint256 amount);
+    event Claimed(address indexed worker, uint256 amount);
+    event Refunded(uint256 indexed fundId, address indexed organisation, uint256 amount);
+
     error InvalidToken();
     error InvalidForecaster();
     error NotForecaster();
@@ -96,6 +109,8 @@ contract HeatPay {
     error ImpossibleTemperature(uint256 index, int16 high);
     error NoHeatSpell();
     error NotEnoughMoney(uint256 balance, uint256 needed);
+    error NothingToPay();
+    error FundNotEnded(uint256 endDay);
     error InvalidCity();
     error InvalidDates();
     error InvalidAmount();
@@ -223,8 +238,57 @@ contract HeatPay {
         fund.lastSpellEnd = start + uint32(HeatRule.HOT_DAYS) - 1;
         number = ++fund.payoutCount;
         uint32 forecastDay = _latestForecast[fund.city].day;
-        _payouts[fundId][number] = Payout(forecastDay, start, owed);
+        _payouts[fundId][number] = Payout(forecastDay, start, 0, owed);
         emit PayoutTriggered(fundId, number, forecastDay, start, owed);
+    }
+
+    /// @notice Send a triggered payout to the next workers in the list. Anyone can call this, again
+    ///         and again, until everyone is paid. Each worker is paid once per payout.
+    /// @dev If the token refuses one worker, the amount is kept for them and the rest still get paid.
+    function payWorkers(uint256 fundId, uint256 number) external returns (uint256 remaining) {
+        Payout storage payout = _payouts[fundId][number];
+        address[] storage workers = _workers[fundId];
+        uint256 from = payout.workersDone;
+        if (payout.owed == 0 || from == workers.length) revert NothingToPay();
+        uint256 to = from + MAX_BATCH;
+        if (to > workers.length) to = workers.length;
+
+        // Recorded before any money moves, so a repeated or nested call can only pay later workers.
+        // forge-lint: disable-next-line(unsafe-typecast)
+        payout.workersDone = uint32(to);
+        uint256 amount = _funds[fundId].amountPerWorker;
+        for (uint256 i = from; i < to; ++i) {
+            address worker = workers[i];
+            if (TOKEN.trySafeTransfer(worker, amount)) {
+                emit WorkerPaid(fundId, number, worker, amount);
+            } else {
+                unclaimed[worker] += amount;
+                emit PaymentFailed(fundId, number, worker, amount);
+            }
+        }
+        return workers.length - to;
+    }
+
+    /// @notice Retry payments the token refused earlier. Anyone can call it; only the worker is paid.
+    function claim(address worker) external {
+        uint256 amount = unclaimed[worker];
+        if (amount == 0) revert NothingToPay();
+        unclaimed[worker] = 0;
+        emit Claimed(worker, amount);
+        TOKEN.safeTransfer(worker, amount);
+    }
+
+    /// @notice After the fund's last day, return unused money to the organisation.
+    /// @dev Money promised to workers has already left `balance`, so it can never be refunded.
+    function refund(uint256 fundId) external {
+        Fund storage fund = _funds[fundId];
+        if (fund.organisation != msg.sender) revert NotOrganisation();
+        if (today() <= fund.endDay) revert FundNotEnded(fund.endDay);
+        uint256 amount = fund.balance;
+        if (amount == 0) revert NothingToPay();
+        fund.balance = 0;
+        emit Refunded(fundId, msg.sender, amount);
+        TOKEN.safeTransfer(msg.sender, amount);
     }
 
     /// @notice First day of the hot spell this fund should pay for now, or 0 if there is none.
