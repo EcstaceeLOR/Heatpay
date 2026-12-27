@@ -13,6 +13,7 @@ export const heatPayAbi = parseAbi([
   "function getPayout(uint256 fundId, uint256 number) view returns (Payout)",
   "function getLimits(uint256 fundId) view returns (int16[])",
   "function workerCount(uint256 fundId) view returns (uint256)",
+  "function unclaimed(address worker) view returns (uint256)",
   "function workerAt(uint256 fundId, uint256 index) view returns (address)",
   "function spellToPay(uint256 fundId) view returns (uint256)",
   "function createFund(bytes32 city, uint32 startDay, uint32 endDay, uint128 amountPerWorker, int16[] limits) returns (uint256)",

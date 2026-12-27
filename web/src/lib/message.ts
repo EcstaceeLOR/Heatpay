@@ -6,7 +6,8 @@ import { getCity, type CityId } from "./cities.ts";
 export type Language = "en" | "fr";
 
 export type MessageFacts = {
-  city: CityId;
+  /** Null for a made-up town. */
+  city: CityId | null;
   /** First and last day to stay home, in days since 1970. */
   firstDay: number;
   lastDay: number;
@@ -58,10 +59,17 @@ const FRENCH_PLACES: Partial<Record<CityId, string>> = { cairo: "au Caire", athe
 /** Write the message, falling back to the fixed one. Never fails, so a worker always has something to read. */
 export async function writeMessage(language: Language, facts: MessageFacts, tools: { chutesKey: string; timeoutMs?: number; fetch?: typeof fetch }): Promise<WorkerMessage> {
   try {
-    return { text: fill(await draftMessage(language, tools), language, facts), writtenBy: "ai" };
+    return completeMessage(language, facts, await draftMessage(language, tools));
   } catch {
-    return { text: fixedMessage(language, facts), writtenBy: "template" };
+    return completeMessage(language, facts, null);
   }
+}
+
+/** Fill our facts into a checked draft, or into the fixed message when there is none. */
+export function completeMessage(language: Language, facts: MessageFacts, draft: string | null): WorkerMessage {
+  return draft === null
+    ? { text: fixedMessage(language, facts), writtenBy: "template" }
+    : { text: fill(draft, language, facts), writtenBy: "ai" };
 }
 
 export function fixedMessage(language: Language, facts: MessageFacts): string {
@@ -108,16 +116,26 @@ export function checkDraft(draft: string, language: Language): string | null {
 }
 
 function fill(draft: string, language: Language, { city, firstDay, lastDay, amount }: MessageFacts): string {
+  const [from, to] = [longDay(firstDay, language), longDay(lastDay, language)];
+  const values = { place: placeName(city, language), days: language === "en" ? `from ${from} to ${to}` : `du ${from} au ${to}` };
+  return draft
+    .replace("{amount}", moneyText(amount, language))
+    .replace(/\{(place|days)\}/g, (_, gap: keyof typeof values) => values[gap])
+    .replace(/(^|[.!] +)(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+}
+
+/** Such as "10 test dollars". */
+export function moneyText(amount: bigint, language: Language): string {
   const money = Number(formatUnits(amount, 6));
   const figure = money.toLocaleString(language, { maximumFractionDigits: 2 });
-  const single = new Intl.PluralRules(language).select(money) === "one";
-  const [from, to] = [longDay(firstDay, language), longDay(lastDay, language)];
-  const values = language === "en"
-    ? { amount: `${figure} test ${single ? "dollar" : "dollars"}`, place: `in ${getCity(city).name}`, days: `from ${from} to ${to}` }
-    : { amount: `${figure} ${single ? "dollar" : "dollars"} de test`, place: FRENCH_PLACES[city] ?? `à ${getCity(city).name}`, days: `du ${from} au ${to}` };
-  return draft
-    .replace(/\{(amount|place|days)\}/g, (_, gap: keyof typeof values) => values[gap])
-    .replace(/(^|[.!] +)(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+  const word = new Intl.PluralRules(language).select(money) === "one" ? "dollar" : "dollars";
+  return language === "en" ? `${figure} test ${word}` : `${figure} ${word} de test`;
+}
+
+/** Such as "in Tunis", or "au Caire". */
+export function placeName(city: CityId | null, language: Language): string {
+  const name = city ? getCity(city).name : "Test Town";
+  return language === "en" ? `in ${name}` : ((city && FRENCH_PLACES[city]) ?? `à ${name}`);
 }
 
 /** Such as "Friday 1 January", or "vendredi 1er janvier". */
