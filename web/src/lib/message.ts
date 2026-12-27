@@ -29,6 +29,8 @@ type Wording = {
   mustSay: RegExp[];
   /** Dates, amounts and counts belong in the gaps. "Do not" could turn the advice around. */
   mustNotSay: RegExp;
+  /** A small word before a gap that already starts with one, as in "to in Tunis". */
+  doubled: RegExp;
 };
 
 const WORDINGS: Record<Language, Wording> = {
@@ -36,15 +38,17 @@ const WORDINGS: Record<Language, Wording> = {
     name: "English",
     template: "You have been paid {amount}. The money is in your wallet. Unusual heat is coming {place} {days}. Please stay home on those days.",
     example: { "{amount}": "25 test dollars", "{place}": "in Accra", "{days}": "from Monday 3 May to Wednesday 5 May" },
-    mustSay: [/\b(paid|sent|received)\b/i, /\bheat\b/i, /\bstay (at )?home\b/i],
-    mustNotSay: /\b(not|never|no|don't|cannot|can't|without|unless|if|one|two|three|four|five|six|seven|ten|twice|double|hundred|thousand|today|tomorrow|tonight|week|month|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|euros?|cents?|tao|crypto)\b/i,
+    mustSay: [/\b(paid|sent|received)\b/i, /\b(heat|hot)\b/i, /\bstay (at )?home\b/i],
+    mustNotSay: /\b(not|never|no|don't|cannot|can't|without|unless|if|one|two|three|four|five|six|seven|ten|twice|double|hundred|thousand|today|tomorrow|tonight|week|month|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|dollars?|euros?|cents?|tao|crypto)\b/i,
+    doubled: /\b(to|in|at|near|of|for|from|on|during|until|between|starting) *\{(place|days)\}/i,
   },
   fr: {
     name: "French",
     template: "Vous avez reçu {amount}. L'argent est dans votre portefeuille. Une chaleur inhabituelle arrive {place} {days}. Restez chez vous ces jours-là, s'il vous plaît.",
     example: { "{amount}": "25 dollars de test", "{place}": "à Accra", "{days}": "du lundi 3 mai au mercredi 5 mai" },
     mustSay: [/(reçu|payé|versé|envoyé)/i, /(chaleur|chaud)/i, /(chez vous|à la maison)/i],
-    mustNotSay: /(?<!\p{L})(ne|n'|pas|jamais|aucune?|sans|sauf|si|deux|trois|quatre|cinq|six|sept|dix|cent|mille|double|aujourd'hui|demain|semaine|mois|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|euros?|centimes?|tao|crypto)(?!\p{L})/iu,
+    mustNotSay: /(?<!\p{L})(ne|n'|pas|jamais|aucune?|sans|sauf|si|deux|trois|quatre|cinq|six|sept|dix|cent|mille|double|aujourd'hui|demain|semaine|mois|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|dollars?|euros?|centimes?|tao|crypto)(?!\p{L})/iu,
+    doubled: /(?<!\p{L})(à|au|en|dans|sur|vers|de|du|le|les|pour|pendant|depuis|entre|dès) *\{(place|days)\}/iu,
   },
 };
 
@@ -75,6 +79,7 @@ export async function draftMessage(language: Language, { chutesKey, timeoutMs = 
 Say only these things: they have been paid {amount} and it is in their wallet; unusual heat is coming {place} {days}; they should please stay home on those days.
 Write each of the three gaps exactly once, with its curly brackets, exactly as shown. Our software fills them in:
 ${gaps}
+The gaps already include words like "${example["{place}"].split(" ")[0]}" and "${example["{days}"].split(" ")[0]}", so never put such a word before them.
 Do not write any other number, date, place, currency or name. Do not add health advice, promises, greetings by name, emoji or links. Avoid negative words such as "not".
 Reply with the message only, on one line.`,
     }],
@@ -88,11 +93,12 @@ Reply with the message only, on one line.`,
 
 /** What is wrong with a draft, or null if it is safe to fill in and show. */
 export function checkDraft(draft: string, language: Language): string | null {
-  const { mustSay, mustNotSay } = WORDINGS[language];
+  const { mustSay, mustNotSay, doubled } = WORDINGS[language];
   if (draft.length > MAX_LENGTH) return "it is too long";
   for (const gap of GAPS) {
     if (draft.split(gap).length !== 2) return `it does not use ${gap} exactly once`;
   }
+  if (doubled.test(draft)) return "it has an extra word before a gap";
   const words = GAPS.reduce((text, gap) => text.replace(gap, " "), draft);
   if (!/^[\p{L}\p{M} .,;:!'()-]+$/u.test(words)) return "it has a number, symbol or link of its own";
   const forbidden = mustNotSay.exec(words)?.[0];

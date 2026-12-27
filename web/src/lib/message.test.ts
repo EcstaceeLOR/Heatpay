@@ -64,9 +64,10 @@ describe("writeMessage", () => {
 });
 
 describe("checkDraft", () => {
-  it("accepts good drafts and the fixed wording's own rules", () => {
+  it("accepts good drafts", () => {
     expect(checkDraft(GOOD.en, "en")).toBeNull();
     expect(checkDraft(GOOD.fr, "fr")).toBeNull();
+    expect(checkDraft(GOOD.en.replace("Strong heat is coming", "It will be very hot"), "en")).toBeNull();
   });
 
   it.each<[string, Language, string]>([
@@ -80,6 +81,10 @@ describe("checkDraft", () => {
     ["a repeated gap", "en", `${GOOD.en} {amount}`],
     ["no advice to stay home", "en", GOOD.en.replace("Please stay home on those days.", "")],
     ["no mention of heat", "fr", GOOD.fr.replace("Une forte chaleur", "Un orage")],
+    ["\"to in Tunis\"", "en", GOOD.en.replace("{place}", "to {place}")],
+    ["\"from from Monday\"", "en", GOOD.en.replace("{days}", "from {days}")],
+    ["\"à à Tunis\"", "fr", GOOD.fr.replace("{place}", "à {place}")],
+    ["\"dollars dollars\"", "en", GOOD.en.replace("{amount}", "{amount} dollars")],
     ["the wrong language", "fr", GOOD.en],
     ["too many words", "en", GOOD.en + " Take care of yourself.".repeat(12)],
   ])("refuses %s", (_, language, draft) => {
