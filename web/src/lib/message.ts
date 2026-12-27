@@ -1,0 +1,123 @@
+import { formatUnits } from "viem";
+import { askChutes } from "./chutes.ts";
+import { getCity, type CityId } from "./cities.ts";
+
+/** The message a worker reads: what is coming, when, and how much they were paid. */
+export type Language = "en" | "fr";
+
+export type MessageFacts = {
+  city: CityId;
+  /** First and last day to stay home, in days since 1970. */
+  firstDay: number;
+  lastDay: number;
+  /** Paid to this worker, in the token's smallest unit (6 decimals). */
+  amount: bigint;
+};
+
+export type WorkerMessage = { text: string; writtenBy: "ai" | "template" };
+
+/** The AI leaves these gaps and our code fills them, so it can never get a fact wrong. */
+const GAPS = ["{amount}", "{place}", "{days}"] as const;
+const MAX_LENGTH = 320;
+
+type Wording = {
+  name: string;
+  /** Used whenever the AI is slow, down, or writes something that fails a check. */
+  template: string;
+  example: Record<(typeof GAPS)[number], string>;
+  /** The message must say each of these things. */
+  mustSay: RegExp[];
+  /** Dates, amounts and counts belong in the gaps. "Do not" could turn the advice around. */
+  mustNotSay: RegExp;
+};
+
+const WORDINGS: Record<Language, Wording> = {
+  en: {
+    name: "English",
+    template: "You have been paid {amount}. The money is in your wallet. Unusual heat is coming {place} {days}. Please stay home on those days.",
+    example: { "{amount}": "25 test dollars", "{place}": "in Accra", "{days}": "from Monday 3 May to Wednesday 5 May" },
+    mustSay: [/\b(paid|sent|received)\b/i, /\bheat\b/i, /\bstay (at )?home\b/i],
+    mustNotSay: /\b(not|never|no|don't|cannot|can't|without|unless|if|one|two|three|four|five|six|seven|ten|twice|double|hundred|thousand|today|tomorrow|tonight|week|month|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|march|april|may|june|july|august|september|october|november|december|euros?|cents?|tao|crypto)\b/i,
+  },
+  fr: {
+    name: "French",
+    template: "Vous avez reçu {amount}. L'argent est dans votre portefeuille. Une chaleur inhabituelle arrive {place} {days}. Restez chez vous ces jours-là, s'il vous plaît.",
+    example: { "{amount}": "25 dollars de test", "{place}": "à Accra", "{days}": "du lundi 3 mai au mercredi 5 mai" },
+    mustSay: [/(reçu|payé|versé|envoyé)/i, /(chaleur|chaud)/i, /(chez vous|à la maison)/i],
+    mustNotSay: /(?<!\p{L})(ne|n'|pas|jamais|aucune?|sans|sauf|si|deux|trois|quatre|cinq|six|sept|dix|cent|mille|double|aujourd'hui|demain|semaine|mois|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre|euros?|centimes?|tao|crypto)(?!\p{L})/iu,
+  },
+};
+
+/** Towns whose French name or article differs. */
+const FRENCH_PLACES: Partial<Record<CityId, string>> = { cairo: "au Caire", athens: "à Athènes", baghdad: "à Bagdad" };
+
+/** Write the message, falling back to the fixed one. Never fails, so a worker always has something to read. */
+export async function writeMessage(language: Language, facts: MessageFacts, tools: { chutesKey: string; timeoutMs?: number; fetch?: typeof fetch }): Promise<WorkerMessage> {
+  try {
+    return { text: fill(await draftMessage(language, tools), language, facts), writtenBy: "ai" };
+  } catch {
+    return { text: fixedMessage(language, facts), writtenBy: "template" };
+  }
+}
+
+export function fixedMessage(language: Language, facts: MessageFacts): string {
+  return fill(WORDINGS[language].template, language, facts);
+}
+
+/** Ask the AI for the wording, with gaps for the facts. Fails unless the draft passes every check. */
+export async function draftMessage(language: Language, { chutesKey, timeoutMs = 30_000, fetch }: { chutesKey: string; timeoutMs?: number; fetch?: typeof globalThis.fetch }): Promise<string> {
+  const { name, example } = WORDINGS[language];
+  const gaps = GAPS.map((gap) => `${gap} becomes for example "${example[gap]}"`).join("\n");
+  const reply = await askChutes(
+    [{
+      role: "user",
+      content: `Write a short, warm phone message in ${name} to an outdoor worker. Many readers find reading hard, so use simple words and three or four short sentences.
+Say only these things: they have been paid {amount} and it is in their wallet; unusual heat is coming {place} {days}; they should please stay home on those days.
+Write each of the three gaps exactly once, with its curly brackets, exactly as shown. Our software fills them in:
+${gaps}
+Do not write any other number, date, place, currency or name. Do not add health advice, promises, greetings by name, emoji or links. Avoid negative words such as "not".
+Reply with the message only, on one line.`,
+    }],
+    { key: chutesKey, maxTokens: 300, temperature: 0.3, timeoutMs, fetch },
+  );
+  const draft = reply.replace(/^["“«\s]+|["”»\s]+$/gu, "").replace(/’/g, "'");
+  const problem = checkDraft(draft, language);
+  if (problem) throw new Error(`The draft was refused: ${problem}.`);
+  return draft;
+}
+
+/** What is wrong with a draft, or null if it is safe to fill in and show. */
+export function checkDraft(draft: string, language: Language): string | null {
+  const { mustSay, mustNotSay } = WORDINGS[language];
+  if (draft.length > MAX_LENGTH) return "it is too long";
+  for (const gap of GAPS) {
+    if (draft.split(gap).length !== 2) return `it does not use ${gap} exactly once`;
+  }
+  const words = GAPS.reduce((text, gap) => text.replace(gap, " "), draft);
+  if (!/^[\p{L}\p{M} .,;:!'()-]+$/u.test(words)) return "it has a number, symbol or link of its own";
+  const forbidden = mustNotSay.exec(words)?.[0];
+  if (forbidden) return `it says "${forbidden}"`;
+  if (!mustSay.every((pattern) => pattern.test(words))) return "it leaves something out";
+  return null;
+}
+
+function fill(draft: string, language: Language, { city, firstDay, lastDay, amount }: MessageFacts): string {
+  const money = Number(formatUnits(amount, 6));
+  const figure = money.toLocaleString(language, { maximumFractionDigits: 2 });
+  const single = new Intl.PluralRules(language).select(money) === "one";
+  const [from, to] = [longDay(firstDay, language), longDay(lastDay, language)];
+  const values = language === "en"
+    ? { amount: `${figure} test ${single ? "dollar" : "dollars"}`, place: `in ${getCity(city).name}`, days: `from ${from} to ${to}` }
+    : { amount: `${figure} ${single ? "dollar" : "dollars"} de test`, place: FRENCH_PLACES[city] ?? `à ${getCity(city).name}`, days: `du ${from} au ${to}` };
+  return draft
+    .replace(/\{(amount|place|days)\}/g, (_, gap: keyof typeof values) => values[gap])
+    .replace(/(^|[.!] +)(\p{Ll})/gu, (_, before: string, letter: string) => before + letter.toUpperCase());
+}
+
+/** Such as "Friday 1 January", or "vendredi 1er janvier". */
+function longDay(day: number, language: Language): string {
+  const parts = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).formatToParts(day * 86_400_000);
+  const part = (type: string) => parts.find((each) => each.type === type)?.value ?? "";
+  const date = language === "fr" && part("day") === "1" ? "1er" : part("day");
+  return `${part("weekday")} ${date} ${part("month")}`;
+}
