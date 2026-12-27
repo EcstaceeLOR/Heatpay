@@ -9,8 +9,8 @@ import { MAX_WORKERS } from "@/lib/workerList";
  * this holds a little test TAO and nothing else, so that is all a misuse could ever take.
  */
 const HOUR = 3_600_000;
-const perVisitor = rateLimit(4, HOUR);
-const everyone = rateLimit(20, HOUR);
+const perVisitor = rateLimit(8, HOUR);
+const everyone = rateLimit(30, HOUR);
 
 class Refused extends Error {
   constructor(readonly status: number, message: string) {
