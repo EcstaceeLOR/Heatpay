@@ -25,21 +25,23 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 
 "Correct" means at least 2 of the 3 forecast days were hot.
 
-**Corrected on 27 December 2026.** Earlier figures (7 of 9, 13 of 19 and 15 of 19) counted some days that were exactly at the limit as above it, because of a rounding error in the scripts. Replaying the season through the smart contract exposed it.
+**Corrected on 27 December 2026.** Earlier figures (7 of 9, 13 of 19 and 15 of 19) counted some days that were exactly at the limit as above it, because of a rounding error in the scripts. Replaying the season through the smart contract exposed it. The number of days above 45°C in Baghdad had the same kind of mistake: 59, now 56.
 
-The contract is tested against these results: `python export_fixture.py` writes every forecast to `contracts/test/fixtures/season.json`, and `contracts/test/Season.t.sol` checks that the contract pays on exactly the same days, false alarms included.
+The app's results page is made from these results: `python export_results.py` writes them to `web/src/data/results.json`.
+
+The contract is tested against them too: `python export_fixture.py` writes every forecast to `contracts/test/fixtures/season.json`, and `contracts/test/Season.t.sol` checks that the contract pays on exactly the same days, false alarms included.
 
 ## Read these limits first
 
 - **It misses heatwaves:** 7 of 17 were never paid.
 - **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. The fresh test, on cities chosen before seeing their data, agrees (2 of 3) but is far too small to confirm it.
 - **The southern cities are barely tested.** Upington and Beitbridge had no heatwave and no payout in this period. That shows no false alarms, not that the rule catches their heatwaves.
-- **"Unusual" is not "dangerous".** Baghdad passed 45°C on 59 of 106 summer days and the rule never paid, because that is normal there. The rule covers unusual heat only.
+- **"Unusual" is not "dangerous".** Baghdad passed 45°C on 56 of 106 summer days and the rule never paid, because that is normal there. The rule covers unusual heat only.
 - Many of these cities share the same weather, so the events are not all independent.
 - Daily highs use 12:00-15:00 UTC, which suits longitudes from West Africa to Iraq only.
 - `fetch_season.py` skips city-days whose 10-year record is below 34°C, where a payout is practically impossible. It stores days it did not need as `null`; on the 258 forecasts from the first test this gave identical triggers.
 
 ## Data credits
 
-- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, and the contract test fixture): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
+- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, the contract test fixture, and `web/src/data/results.json`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
 - Observed temperatures (`truth*.json`): ERA5 (Copernicus Climate Change Service) via [Open-Meteo](https://open-meteo.com/), CC BY 4.0.

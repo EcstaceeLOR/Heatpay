@@ -61,7 +61,7 @@ export default async function FundPage(props: Props) {
         <div>
           <h2>What counts as unusual heat</h2>
           <p>The dashed line is the limit for this town on that date. It is never below 35°C. Three days in a row above it, starting 2 to 5 days after the forecast, release the money.</p>
-          <p>This covers <strong>unusual</strong> heat, not all dangerous heat. A normal hot day can still harm people.</p>
+          <p>This covers <strong>unusual</strong> heat, not all dangerous heat. A normal hot day can still harm people. <Link href="/results">See how often the rule was right</Link>.</p>
           <p>The fund runs from {longDate(fund.startDay)} to {longDate(fund.endDay)}. After that, the organisation can take back unused money on this page.</p>
         </div>
         <div>
