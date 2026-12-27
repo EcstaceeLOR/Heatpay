@@ -57,10 +57,10 @@ export default function ResultsPage() {
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {falseAlarms.length} false alarms</h2>
-          <p>Think of the town&apos;s limit as the horizon. A sun above it is a day that really was unusually hot. The forecast put all three days above the line, which is why the rule paid. On these days the real highs ended at most {degrees(worstShortfall(falseAlarms))} below it.</p>
+          <p>Think of the town&apos;s limit as the horizon. A sun above it is a day that really was unusually hot. The forecast put all three days above the line, which is why the rule paid. It was close: no real high was more than {degrees(worstShortfall(falseAlarms))} below the line.</p>
           <ul className={styles.key}>
             <li><i className={styles.sun} data-up="true" />Really was above the limit</li>
-            <li><i className={styles.sun} />Was not above it</li>
+            <li><i className={styles.sun} />Was at the limit or below it</li>
             <li><i className={styles.ring} />What the forecast said</li>
           </ul>
         </div>
@@ -70,7 +70,7 @@ export default function ResultsPage() {
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {never.length} heatwaves it missed</h2>
-          <p>Each had three or more unusually hot days in a row, and workers would have received nothing. {never.length - heldBack} times the forecast did not show three such days in a row, 2 to 5 days ahead.{heldBack > 0 && ` ${heldBack} times it did, but our rule waits 7 days after one payout before it pays again.`} The number under each picture is the hottest day.</p>
+          <p>Each had three or more unusually hot days in a row, and workers would have received nothing. For {never.length - heldBack} of them, the forecast did not show three such days in a row, 2 to 5 days ahead.{heldBack > 0 && ` For the other ${heldBack} it did, but our rule does not pay again for heat that starts within 7 days of the last days it paid for.`} The number under each picture is the hottest day.</p>
         </div>
         <ol className={styles.scenes} style={columns(never.length)}>{never.map((wave) => <WaveScene key={`${wave.town}${wave.firstDay}`} {...wave} />)}</ol>
       </section>
@@ -102,6 +102,7 @@ export default function ResultsPage() {
       </section>
 
       <section className={styles.tables}>
+        <p>A day exactly at the limit does not count as unusually hot. It has to be above.</p>
         <details>
           <summary>Every payout in numbers</summary>
           <PayoutTable payouts={[...main.payouts, ...fresh.payouts]} />

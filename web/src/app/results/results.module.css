@@ -141,8 +141,12 @@
 /* Scenes touch, so their horizons join into one line across the page. */
 .scenes {
   display: grid;
+  --inset: 16px;
   grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   row-gap: 28px;
+  padding: 0 calc(var(--gutter) - var(--inset));
+  overflow-x: clip;
+  isolation: isolate;
 }
 
 .scene {
@@ -154,12 +158,9 @@
 }
 
 .scene > div,
+.sky,
 .highs {
-  padding: 0 16px;
-}
-
-.scenes .scene:first-child > div {
-  padding-left: 16px;
+  padding-inline: var(--inset);
 }
 
 .scene h3 {
@@ -177,8 +178,16 @@
 .sky {
   position: relative;
   height: 176px;
-  padding: 0 16px;
   background: linear-gradient(to top, var(--warm) var(--at), var(--maroon) var(--at), var(--maroon) calc(var(--at) + 2px), var(--haze) calc(var(--at) + 2px));
+}
+
+/* Carries the horizon on to both edges of the page. */
+.sky::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw;
+  z-index: -1;
+  background: inherit;
 }
 
 .sky li {
@@ -225,6 +234,17 @@
   transform: translateX(-50%);
 }
 
+.sky li:first-child .tip {
+  left: 0;
+  transform: none;
+}
+
+.sky li:last-child .tip {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+
 .sky li:hover {
   background: rgb(255 255 255 / 0.25);
 }
@@ -262,6 +282,7 @@
 
 .tables {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   padding: 48px var(--gutter) 40px;
 }
@@ -327,17 +348,12 @@
   }
 
   .scenes {
+    --inset: 10px;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .scene > div,
-  .highs,
-  .sky {
-    padding-inline: 10px;
-  }
-
-  .scenes .scene:nth-child(odd) > div {
-    padding-left: var(--gutter);
+  .scene h3 {
+    font-size: 17px;
   }
 
   .sky .tip {
