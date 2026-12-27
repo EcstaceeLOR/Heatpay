@@ -4,10 +4,11 @@ Would HeatPay's rule have paid at the right time? These scripts replay archived 
 
 ```
 python score.py          # first test: 6 cities, weeks picked around heatwaves
-python score_season.py   # wider test: 10 cities, every available day 17 Jun to 4 Dec 2026
+python score_season.py   # wider test: 10 cities, every available day 17 Jun to 4 Dec 2026,
+                         # then the fresh test: 4 more cities, to 11 Dec
 ```
 
-To download again: `python truth_season.py`, then `python fetch_season.py` (about 10 minutes, resumable).
+To download again: `python truth_season.py`, then `python fetch_season.py` (about 10 minutes, resumable). For the fresh cities: `python truth_season.py fresh`, then `python fetch_season.py 2026-06-17 2026-12-11 5400 fresh`.
 
 ## The rule
 
@@ -20,6 +21,7 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 | First test, original rule (start 2-12 days ahead) | 8 | 6 | not scored |
 | Wider test, original rule | 17 | 12 | 9 of 17 |
 | Wider test, adopted rule (2-5 days, 7-day gap) | 18 | **14** | **8 of 17** (10 of 17 paid at all) |
+| Fresh test, adopted rule: Upington, Beitbridge, Katsina, Yola | 3 | 2 | 1 of 1 |
 
 "Correct" means at least 2 of the 3 forecast days were hot.
 
@@ -30,7 +32,8 @@ The contract is tested against these results: `python export_fixture.py` writes 
 ## Read these limits first
 
 - **It misses heatwaves:** 7 of 17 were never paid.
-- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. It needs fresh data to confirm.
+- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. The fresh test, on cities chosen before seeing their data, agrees (2 of 3) but is far too small to confirm it.
+- **The southern cities are barely tested.** Upington and Beitbridge had no heatwave and no payout in this period. That shows no false alarms, not that the rule catches their heatwaves.
 - **"Unusual" is not "dangerous".** Baghdad passed 45°C on 59 of 106 summer days and the rule never paid, because that is normal there. The rule covers unusual heat only.
 - Many of these cities share the same weather, so the events are not all independent.
 - Daily highs use 12:00-15:00 UTC, which suits longitudes from West Africa to Iraq only.
@@ -38,5 +41,5 @@ The contract is tested against these results: `python export_fixture.py` writes 
 
 ## Data credits
 
-- Forecasts (`fc/`, `fc_season/`, and the contract test fixture): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
+- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, and the contract test fixture): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
 - Observed temperatures (`truth*.json`): ERA5 (Copernicus Climate Change Service) via [Open-Meteo](https://open-meteo.com/), CC BY 4.0.

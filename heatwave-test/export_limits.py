@@ -5,7 +5,8 @@ Usage: python export_limits.py
 """
 import json
 from rule import thresholds
-cities = json.load(open("cities_season.json")); limits, _ = thresholds(json.load(open("truth_season.json")))
+load = lambda n: {**json.load(open(f"{n}_season.json")), **json.load(open(f"{n}_fresh.json"))}
+cities = load("cities"); limits, _ = thresholds(load("truth"))
 out = {c.lower(): {"name": c, "latitude": la, "longitude": lo, "limits": [round(limits[c][y] * 100) for y in range(1, 367)]}
        for c, (la, lo) in cities.items()}
 rows = ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}" for k, v in out.items())

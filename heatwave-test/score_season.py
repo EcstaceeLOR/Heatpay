@@ -8,9 +8,10 @@ Payout policies (all pay at most once per 3-day window):
 """
 import datetime as d, glob, json
 from rule import thresholds
-T = json.load(open("truth_season.json")); TH, _ = thresholds(T); one = d.timedelta(1)
+SETS = {x: list(json.load(open(f"cities_{x}.json"))) for x in ("season", "fresh")}
+T = {**json.load(open("truth_season.json")), **json.load(open("truth_fresh.json"))}; TH, _ = thresholds(T); one = d.timedelta(1)
 F = {}
-for f in sorted(glob.glob("fc_season/*.json")) + sorted(glob.glob("fc/*.json")):
+for f in sorted(glob.glob("fc_season/*.json")) + sorted(glob.glob("fc_fresh/*.json")) + sorted(glob.glob("fc/*.json")):
     r = d.datetime.strptime(f[-15:-7], "%Y%m%d").date()
     for c, v in json.load(open(f)).items(): F.setdefault(c, {})[r] = [None if x is None else round(x - 273.15, 2) for x in v]  # rounded, or 39.6 can become 39.60000000000002 and count as above 39.6
 hot = lambda c, x, v: v is not None and v > TH[c][x.timetuple().tm_yday]
@@ -37,18 +38,24 @@ def events(c):
             if len(r) >= 3: o.append((r[0], r[-1]))
             r = []
     return o
-if __name__ == "__main__":
-    print("city-days tested", {c: len(F[c]) for c in F}, "total", sum(map(len, F.values())))
-    EV = {c: events(c) for c in F}
+def report(cities):
+    print("city-days tested", {c: len(F[c]) for c in cities}, "total", sum(len(F[c]) for c in cities))
+    EV = {c: events(c) for c in cities}
     print("real heatwaves (3+ hot days)", {c: len(e) for c, e in EV.items()}, sum(map(len, EV.values())))
     for policy, gap, ml in [("old", 7, 12), ("window", 0, 12), ("window", 3, 12), ("window", 7, 12), ("window", 14, 12), ("window", 7, 5), ("window", 7, 7)]:
-        P = {c: payouts(c, policy, gap, ml) for c in F}
-        A = [(c, r, w, sum(seen(c, w + one * j) for j in range(3))) for c in P for r, w in P[c]]
-        paid = lambda c, e: any(w <= e[1] and w + 2 * one >= e[0] and r < e[0] for r, w in P[c])
-        allp = sum(paid(c, e) for c in F for e in EV[c]); n = sum(map(len, EV.values()))
-        dup = sum(max(0, sum(w <= e[1] and w + 2 * one >= e[0] for _, w in P[c]) - 1) for c in F for e in EV[c])
-        print(f"{policy:6} gap {gap:2} max lead {ml:2}: payouts {len(A):3} right {sum(x[3] >= 2 for x in A):3} strict {sum(x[3] == 3 for x in A):3} false {sum(x[3] < 2 for x in A):3} (no hot day at all {sum(x[3] == 0 for x in A)}) | heatwaves paid before they began {allp}/{n} | repeat payouts in one heatwave {dup}")
-    print("\npayouts under the adopted rule (window gap 7, start 2-5 days ahead):")
-    for c in F:
+        P = {c: payouts(c, policy, gap, ml) for c in cities}
+        A = [sum(seen(c, w + one * j) for j in range(3)) for c in P for r, w in P[c]]
+        hits = lambda c, e: [r for r, w in P[c] if w <= e[1] and w + 2 * one >= e[0]]
+        H = [(e, hits(c, e)) for c in cities for e in EV[c]]
+        print(f"{policy:6} gap {gap:2} max lead {ml:2}: payouts {len(A):3} right {sum(x >= 2 for x in A):3} strict {sum(x == 3 for x in A):3} false {sum(x < 2 for x in A):3} (no hot day at all {sum(x == 0 for x in A)})"
+              f" | heatwaves paid before they began {sum(any(r < e[0] for r in h) for e, h in H)}/{len(H)}, paid at all {sum(bool(h) for _, h in H)}/{len(H)} | repeat payouts in one heatwave {sum(max(0, len(h) - 1) for _, h in H)}"
+              + ("  <- adopted rule" if (policy, gap, ml) == ("window", 7, 5) else ""))
+    print("payouts under the adopted rule (window gap 7, start 2-5 days ahead):")
+    for c in cities:
         for r, w in payouts(c, "window", 7, 5):
             g = sum(seen(c, w + one * j) for j in range(3)); print(f"  {c:12} forecast {r} for {w} ({(w-r).days}d) hot days {g}/3")
+if __name__ == "__main__":
+    print("=== First ten cities. The 2-5 day limit was chosen after seeing these.")
+    report(SETS["season"])
+    print("\n=== Fresh cities, chosen before looking at their data. The rule was already fixed.")
+    report(SETS["fresh"])
