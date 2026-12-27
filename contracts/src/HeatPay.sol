@@ -3,12 +3,17 @@ pragma solidity 0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
+import {HeatRule} from "./HeatRule.sol";
 
 /// @title HeatPay funds: money locked to pay outdoor workers before unusual heat.
 /// @notice An organisation drafts a fund, adds its workers, then activates it by paying in.
 ///         Once active, nobody can change the rule, the heat limits, the amount or the workers.
 /// @dev Days are whole days since 1 January 1970 (UTC). Temperatures are hundredths of a degree
 ///      Celsius, so 35.5C is 3550. Worker names and phone numbers must never be sent here.
+///
+///      Trust: `FORECASTER` delivers the forecasts, so users rely on it to deliver them honestly.
+///      It can do nothing else. The rule is applied here, and the daily highs stay public so
+///      anyone can compare them with the forecast archive later.
 contract HeatPay {
     using SafeERC20 for IERC20;
 
@@ -25,7 +30,23 @@ contract HeatPay {
         uint32 endDay;
         bytes32 city;
         uint128 amountPerWorker;
+        // Money not yet promised to workers.
         uint128 balance;
+        // Last day of the most recent hot spell that triggered a payout, or 0.
+        uint32 lastSpellEnd;
+        uint32 payoutCount;
+    }
+
+    struct Forecast {
+        uint32 day;
+        int16[6] highs;
+        bytes32 fullHash;
+    }
+
+    struct Payout {
+        uint32 forecastDay;
+        uint32 spellStart;
+        uint128 owed;
     }
 
     /// @notice Every heat limit must be at least 35C.
@@ -33,6 +54,12 @@ contract HeatPay {
     /// @notice The longest a fund can run.
     uint256 public constant MAX_FUND_DAYS = 366;
 
+    /// @notice Highs outside this range are refused. Catches mistakes such as sending kelvin.
+    int16 public constant LOWEST_HIGH = -5000;
+    int16 public constant HIGHEST_HIGH = 6000;
+
+    /// @notice The only address that can submit forecasts.
+    address public immutable FORECASTER;
     /// @notice The token every fund is paid in.
     IERC20 public immutable TOKEN;
     /// @notice How many funds exist. Fund ids run from 1 to this number.
@@ -41,6 +68,8 @@ contract HeatPay {
     mapping(uint256 fundId => Fund) private _funds;
     mapping(uint256 fundId => int16[]) private _limits;
     mapping(uint256 fundId => address[]) private _workers;
+    mapping(uint256 fundId => mapping(uint256 number => Payout)) private _payouts;
+    mapping(bytes32 city => Forecast) private _latestForecast;
 
     event FundCreated(
         uint256 indexed fundId,
@@ -54,7 +83,19 @@ contract HeatPay {
     event FundActivated(uint256 indexed fundId, uint256 workers, uint256 deposit);
     event FundToppedUp(uint256 indexed fundId, address indexed from, uint256 amount);
 
+    event ForecastSubmitted(bytes32 indexed city, uint32 indexed day, int16[6] highs, bytes32 fullHash);
+    event PayoutTriggered(
+        uint256 indexed fundId, uint256 indexed number, uint32 forecastDay, uint32 spellStart, uint128 owed
+    );
+
     error InvalidToken();
+    error InvalidForecaster();
+    error NotForecaster();
+    error ForecastNotForToday(uint256 given, uint256 today);
+    error ForecastAlreadySubmitted();
+    error ImpossibleTemperature(uint256 index, int16 high);
+    error NoHeatSpell();
+    error NotEnoughMoney(uint256 balance, uint256 needed);
     error InvalidCity();
     error InvalidDates();
     error InvalidAmount();
@@ -66,9 +107,11 @@ contract HeatPay {
     error NoWorkers();
     error DepositTooSmall(uint256 given, uint256 needed);
 
-    constructor(IERC20 token) {
+    constructor(IERC20 token, address forecaster) {
         if (address(token).code.length == 0) revert InvalidToken();
+        if (forecaster == address(0)) revert InvalidForecaster();
         TOKEN = token;
+        FORECASTER = forecaster;
     }
 
     /// @notice Draft a fund. No money moves until `activate`.
@@ -88,7 +131,17 @@ contract HeatPay {
         }
 
         fundId = ++fundCount;
-        _funds[fundId] = Fund(msg.sender, Status.Draft, startDay, endDay, city, amountPerWorker, 0);
+        _funds[fundId] = Fund({
+            organisation: msg.sender,
+            status: Status.Draft,
+            startDay: startDay,
+            endDay: endDay,
+            city: city,
+            amountPerWorker: amountPerWorker,
+            balance: 0,
+            lastSpellEnd: 0,
+            payoutCount: 0
+        });
         _limits[fundId] = limits;
         emit FundCreated(fundId, msg.sender, city, startDay, endDay, amountPerWorker);
     }
@@ -133,6 +186,80 @@ contract HeatPay {
         fund.balance += amount;
         emit FundToppedUp(fundId, msg.sender, amount);
         TOKEN.safeTransferFrom(msg.sender, address(this), amount);
+    }
+
+    /// @notice Deliver today's forecast for a city. One per city per day, and it cannot be changed.
+    /// @param highs Daily highs from 2 to 7 days after `day`.
+    /// @param fullHash Hash of the full forecast the highs came from.
+    function submitForecast(bytes32 city, uint32 day, int16[6] calldata highs, bytes32 fullHash) external {
+        if (msg.sender != FORECASTER) revert NotForecaster();
+        if (city == bytes32(0)) revert InvalidCity();
+        if (day != today()) revert ForecastNotForToday(day, today());
+        if (_latestForecast[city].day == day) revert ForecastAlreadySubmitted();
+        for (uint256 i; i < highs.length; ++i) {
+            if (highs[i] < LOWEST_HIGH || highs[i] > HIGHEST_HIGH) revert ImpossibleTemperature(i, highs[i]);
+        }
+
+        _latestForecast[city] = Forecast(day, highs, fullHash);
+        emit ForecastSubmitted(city, day, highs, fullHash);
+    }
+
+    /// @notice Apply the heat rule to a fund, using its city's latest forecast. Anyone can call this.
+    /// @dev If the rule is met, sets aside one full payout. Reverts if there is nothing to pay.
+    function trigger(uint256 fundId) external returns (uint256 number) {
+        Fund storage fund = _funds[fundId];
+        if (fund.status != Status.Active) revert WrongStatus(fund.status);
+        uint256 spellStart = spellToPay(fundId);
+        if (spellStart == 0) revert NoHeatSpell();
+        uint256 needed = _workers[fundId].length * fund.amountPerWorker;
+        if (fund.balance < needed) revert NotEnoughMoney(fund.balance, needed);
+
+        // Safe to narrow: `needed` is at most the balance, and spells end on or before `endDay`.
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint128 owed = uint128(needed);
+        // forge-lint: disable-next-line(unsafe-typecast)
+        uint32 start = uint32(spellStart);
+        fund.balance -= owed;
+        fund.lastSpellEnd = start + uint32(HeatRule.HOT_DAYS) - 1;
+        number = ++fund.payoutCount;
+        uint32 forecastDay = _latestForecast[fund.city].day;
+        _payouts[fundId][number] = Payout(forecastDay, start, owed);
+        emit PayoutTriggered(fundId, number, forecastDay, start, owed);
+    }
+
+    /// @notice First day of the hot spell this fund should pay for now, or 0 if there is none.
+    /// @dev Ignores whether the fund has enough money. Spells must fit inside the fund's dates and
+    ///      must not have started yet.
+    function spellToPay(uint256 fundId) public view returns (uint256) {
+        Fund storage fund = _funds[fundId];
+        Forecast storage forecast = _latestForecast[fund.city];
+        if (fund.status != Status.Active || forecast.day == 0) return 0;
+
+        uint256 first = uint256(forecast.day) + HeatRule.MIN_LEAD_DAYS;
+        int16[6] memory limits;
+        for (uint256 i; i < limits.length; ++i) {
+            uint256 day = first + i;
+            // No high can be above this, so days outside the fund never count as hot.
+            limits[i] =
+                day < fund.startDay || day > fund.endDay ? type(int16).max : _limits[fundId][day - fund.startDay];
+        }
+
+        uint256 earliest = today() + 1;
+        if (fund.lastSpellEnd != 0) {
+            uint256 afterGap = uint256(fund.lastSpellEnd) + HeatRule.GAP_DAYS + 1;
+            if (afterGap > earliest) earliest = afterGap;
+        }
+        return HeatRule.findSpell(forecast.day, forecast.highs, limits, earliest);
+    }
+
+    /// @notice The most recent forecast for a city. Its `day` is 0 if there has been none.
+    function getLatestForecast(bytes32 city) external view returns (Forecast memory) {
+        return _latestForecast[city];
+    }
+
+    /// @notice A fund's payouts are numbered from 1 to its `payoutCount`.
+    function getPayout(uint256 fundId, uint256 number) external view returns (Payout memory) {
+        return _payouts[fundId][number];
     }
 
     function getFund(uint256 fundId) external view returns (Fund memory) {

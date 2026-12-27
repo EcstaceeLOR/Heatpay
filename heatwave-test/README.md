@@ -17,16 +17,20 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 
 | Test | Payouts | Correct | Heatwaves paid before they began |
 |---|---|---|---|
-| First test, original rule (start 2-12 days ahead) | 9 | 7 | not scored |
-| Wider test, original rule | 19 | 13 | 10 of 17 |
-| Wider test, adopted rule (2-5 days, 7-day gap) | 19 | **15** | **9 of 17** (11 of 17 paid at all) |
+| First test, original rule (start 2-12 days ahead) | 8 | 6 | not scored |
+| Wider test, original rule | 17 | 12 | 9 of 17 |
+| Wider test, adopted rule (2-5 days, 7-day gap) | 18 | **14** | **8 of 17** (10 of 17 paid at all) |
 
 "Correct" means at least 2 of the 3 forecast days were hot.
 
+**Corrected on 27 December 2026.** Earlier figures (7 of 9, 13 of 19 and 15 of 19) counted some days that were exactly at the limit as above it, because of a rounding error in the scripts. Replaying the season through the smart contract exposed it.
+
+The contract is tested against these results: `python export_fixture.py` writes every forecast to `contracts/test/fixtures/season.json`, and `contracts/test/Season.t.sol` checks that the contract pays on exactly the same days, false alarms included.
+
 ## Read these limits first
 
-- **It misses heatwaves:** 6 of 17 were never paid.
-- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 9 of 13 with it. It needs fresh data to confirm.
+- **It misses heatwaves:** 7 of 17 were never paid.
+- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. It needs fresh data to confirm.
 - **"Unusual" is not "dangerous".** Baghdad passed 45°C on 59 of 106 summer days and the rule never paid, because that is normal there. The rule covers unusual heat only.
 - Many of these cities share the same weather, so the events are not all independent.
 - Daily highs use 12:00-15:00 UTC, which suits longitudes from West Africa to Iraq only.
@@ -34,5 +38,5 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 
 ## Data credits
 
-- Forecasts (`fc/`, `fc_season/`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
+- Forecasts (`fc/`, `fc_season/`, and the contract test fixture): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
 - Observed temperatures (`truth*.json`): ERA5 (Copernicus Climate Change Service) via [Open-Meteo](https://open-meteo.com/), CC BY 4.0.
