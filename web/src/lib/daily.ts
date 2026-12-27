@@ -1,0 +1,92 @@
+import { cityIds, cityKey, type CityId } from "./cities.ts";
+import { isoDay } from "./days.ts";
+import type { HeatPayChain } from "./heatpay.ts";
+import type { Forecast } from "./zeus.ts";
+
+/** Zeus allows 5 requests a minute. */
+const PAUSE_BETWEEN_CITIES = 13_000;
+
+export type DailyJob = {
+  chain: HeatPayChain;
+  forecast: (city: CityId) => Promise<Forecast>;
+  /** Keep Zeus's exact reply, so the hash on the chain can be checked later. */
+  keep: (city: CityId, forecast: Forecast) => Promise<void>;
+  log: (line: string) => void;
+  sleep: (ms: number) => Promise<void>;
+  /** Read and report, but send nothing. */
+  dryRun?: boolean;
+};
+
+/**
+ * Submit today's forecast for every city with an active fund, trigger the funds that meet the
+ * rule, and pay their workers. Everything is decided from what is already on the chain, so it is
+ * safe to run again after a failure: it carries on without submitting or paying twice.
+ *
+ * One city or fund failing does not stop the others. Returns what went wrong, empty if nothing did.
+ */
+export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = false }: DailyJob): Promise<string[]> {
+  const problems: string[] = [];
+  async function attempt(what: string, work: () => Promise<void>) {
+    try {
+      await work();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message.split("\n")[0] : String(error);
+      problems.push(`${what}: ${reason}`);
+      log(`  PROBLEM ${what}: ${reason}`);
+    }
+  }
+
+  const today = await chain.today();
+  log(`${isoDay(today)} (UTC)${dryRun ? ", DRY RUN: nothing will be sent" : ""}`);
+  const funds = await chain.funds();
+  const running = funds.filter((fund) => fund.active && fund.endDay >= today);
+  const cities = cityIds.filter((id) => running.some((fund) => fund.city === cityKey(id)));
+  if (cities.length === 0) log("No active funds in a known city.");
+
+  let asked = false;
+  for (const id of cities) {
+    await attempt(id, async () => {
+      if ((await chain.latestForecastDay(cityKey(id))) === today) {
+        log(`${id}: today's forecast is already submitted`);
+        return;
+      }
+      if (asked) await sleep(PAUSE_BETWEEN_CITIES);
+      asked = true;
+      const result = await forecast(id);
+      log(`${id}: highs from ${isoDay(result.day + 2)}: ${result.highs.map((high) => (high / 100).toFixed(2)).join(", ")}`);
+      if (dryRun) return;
+      await keep(id, result);
+      log(`${id}: submitted ${await chain.submitForecast(cityKey(id), result.day, result.highs, result.fullHash)}`);
+    });
+  }
+
+  for (const fund of running) {
+    await attempt(`fund ${fund.id}`, async () => {
+      const spell = await chain.spellToPay(fund.id);
+      if (spell === 0) {
+        log(`fund ${fund.id}: no payout due`);
+        return;
+      }
+      log(`fund ${fund.id}: HEAT RULE MET, hot spell from ${isoDay(spell)}`);
+      if (!dryRun) log(`fund ${fund.id}: triggered ${await chain.trigger(fund.id)}`);
+    });
+  }
+  if (dryRun) return problems;
+
+  // Every payout ever triggered, so one interrupted on an earlier day is finished too.
+  for (const { id, workers, payoutCount } of await chain.funds()) {
+    await attempt(`fund ${id} payments`, async () => {
+      for (let n = 1; n <= payoutCount; n++) {
+        let done = await chain.workersDone(id, n);
+        while (done < workers) {
+          const hash = await chain.payWorkers(id, n);
+          const now = await chain.workersDone(id, n);
+          if (now <= done) throw new Error("Payments are not moving forward.");
+          done = now;
+          log(`fund ${id}: ${done} of ${workers} workers paid ${hash}`);
+        }
+      }
+    });
+  }
+  return problems;
+}

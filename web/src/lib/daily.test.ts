@@ -1,0 +1,127 @@
+import type { Hex } from "viem";
+import { describe, expect, it, vi } from "vitest";
+import { cityKey, type CityId } from "./cities";
+import { runDaily } from "./daily";
+import type { Fund, HeatPayChain } from "./heatpay";
+import { WrongRun, type Forecast } from "./zeus";
+
+const TODAY = 20_815;
+const HASH = "0xabc" as Hex;
+
+/** A pretend contract with the same bookkeeping as the real one. */
+function setup(cities: (CityId | "unknown")[], hot: CityId[] = [], workers = 150n) {
+  const funds: Fund[] = cities.map((city, i) => ({
+    id: BigInt(i + 1), active: true, endDay: TODAY + 10, amountPerWorker: 10n, balance: 9_999n, payoutCount: 0, workers,
+    city: city === "unknown" ? "0x1234" : cityKey(city),
+  }));
+  const submitted = new Map<Hex, number>();
+  const done = new Map<string, bigint>();
+  const chain = {
+    today: vi.fn(async () => TODAY),
+    funds: vi.fn(async () => funds.map((f) => ({ ...f }))),
+    latestForecastDay: vi.fn(async (city: Hex) => submitted.get(city) ?? 0),
+    spellToPay: vi.fn(async (id: bigint) => {
+      const fund = funds[Number(id) - 1]!;
+      const isHot = hot.some((c) => cityKey(c) === fund.city) && submitted.get(fund.city) === TODAY;
+      return isHot && fund.payoutCount === 0 ? TODAY + 2 : 0;
+    }),
+    workersDone: vi.fn(async (id: bigint, n: number) => done.get(`${id}/${n}`) ?? 0n),
+    submitForecast: vi.fn(async (city: Hex, day: number) => (submitted.set(city, day), HASH)),
+    trigger: vi.fn(async (id: bigint) => (funds[Number(id) - 1]!.payoutCount++, HASH)),
+    payWorkers: vi.fn(async (id: bigint, n: number) => {
+      const key = `${id}/${n}`;
+      const next = (done.get(key) ?? 0n) + 100n;
+      done.set(key, next > workers ? workers : next);
+      return HASH;
+    }),
+  } satisfies HeatPayChain;
+  const job = {
+    chain,
+    forecast: vi.fn(async (): Promise<Forecast> => ({ day: TODAY, highs: [4000, 4000, 4000, 3000, 3000, 3000], fullHash: HASH, raw: "{}", provenance: null })),
+    keep: vi.fn(async () => {}),
+    log: vi.fn(),
+    sleep: vi.fn(async () => {}),
+  };
+  return { chain, job, funds, done };
+}
+
+describe("runDaily", () => {
+  it("submits, triggers and pays everyone in batches", async () => {
+    const { chain, job, done } = setup(["beitbridge"], ["beitbridge"]);
+    expect(await runDaily(job)).toEqual([]);
+    expect(chain.submitForecast).toHaveBeenCalledExactlyOnceWith(cityKey("beitbridge"), TODAY, [4000, 4000, 4000, 3000, 3000, 3000], HASH);
+    expect(chain.trigger).toHaveBeenCalledExactlyOnceWith(1n);
+    expect(chain.payWorkers).toHaveBeenCalledTimes(2);
+    expect(done.get("1/1")).toBe(150n);
+  });
+
+  it("does nothing more when run again", async () => {
+    const { chain, job } = setup(["beitbridge"], ["beitbridge"]);
+    await runDaily(job);
+    expect(await runDaily(job)).toEqual([]);
+    expect(job.forecast).toHaveBeenCalledTimes(1);
+    expect(chain.submitForecast).toHaveBeenCalledTimes(1);
+    expect(chain.trigger).toHaveBeenCalledTimes(1);
+    expect(chain.payWorkers).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["submitForecast", "trigger", "payWorkers"] as const)("carries on after %s fails once", async (step) => {
+    const { chain, job, done } = setup(["beitbridge"], ["beitbridge"]);
+    chain[step].mockRejectedValueOnce(new Error("connection lost"));
+    expect((await runDaily(job))[0]).toContain("connection lost");
+    expect(await runDaily(job)).toEqual([]);
+    expect(done.get("1/1")).toBe(150n);
+    expect(done.size).toBe(1);
+  });
+
+  it("finishes payments even if the reply to a transaction was lost", async () => {
+    const { chain, job, done } = setup(["beitbridge"], ["beitbridge"]);
+    const really = chain.trigger.getMockImplementation()!;
+    chain.trigger.mockImplementationOnce(async (id) => {
+      await really(id);
+      throw new Error("timed out");
+    });
+    expect(await runDaily(job)).toHaveLength(1);
+    expect(chain.trigger).toHaveBeenCalledTimes(1);
+    expect(done.get("1/1")).toBe(150n);
+  });
+
+  it("keeps the forecast before submitting it", async () => {
+    const { chain, job } = setup(["beitbridge"]);
+    job.keep.mockRejectedValueOnce(new Error("disk full"));
+    expect(await runDaily(job)).toEqual(["beitbridge: disk full"]);
+    expect(chain.submitForecast).not.toHaveBeenCalled();
+  });
+
+  it("submits nothing when the right forecast is not there yet", async () => {
+    const { chain, job } = setup(["beitbridge"], ["beitbridge"]);
+    job.forecast.mockRejectedValueOnce(new WrongRun("not yet"));
+    expect(await runDaily(job)).toEqual(["beitbridge: not yet"]);
+    expect(chain.submitForecast).not.toHaveBeenCalled();
+    expect(chain.trigger).not.toHaveBeenCalled();
+  });
+
+  it("asks once per city, waits between cities, and one failure does not stop the next", async () => {
+    const { chain, job } = setup(["tunis", "beitbridge", "tunis"], ["beitbridge"]);
+    job.forecast.mockRejectedValueOnce(new Error("Zeus is down"));
+    expect(await runDaily(job)).toEqual(["tunis: Zeus is down"]);
+    expect(job.forecast.mock.calls).toEqual([["tunis"], ["beitbridge"]]);
+    expect(job.sleep).toHaveBeenCalledExactlyOnceWith(13_000);
+    expect(chain.trigger).toHaveBeenCalledExactlyOnceWith(2n);
+  });
+
+  it("ignores drafts, ended funds and unknown cities", async () => {
+    const { job, funds } = setup(["tunis", "kano", "unknown"]);
+    funds[0]!.active = false;
+    funds[1]!.endDay = TODAY - 1;
+    expect(await runDaily(job)).toEqual([]);
+    expect(job.forecast).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing in a dry run", async () => {
+    const { chain, job } = setup(["beitbridge"], ["beitbridge"]);
+    await runDaily({ ...job, dryRun: true });
+    expect(job.forecast).toHaveBeenCalledTimes(1);
+    for (const send of [chain.submitForecast, chain.trigger, chain.payWorkers, job.keep]) expect(send).not.toHaveBeenCalled();
+  });
+});
