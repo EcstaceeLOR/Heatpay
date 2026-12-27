@@ -34,6 +34,7 @@ function setup(cities: (CityId | "unknown")[], hot: CityId[] = [], workers = 150
       done.set(key, next > workers ? workers : next);
       return HASH;
     }),
+    fees: vi.fn(async () => ({ balance: 10n ** 18n, gasPrice: 10n ** 10n })),
   } satisfies HeatPayChain;
   const job = {
     chain,
@@ -128,6 +129,18 @@ describe("runDaily", () => {
     funds[1]!.endDay = TODAY - 1;
     expect(await runDaily(job)).toEqual([]);
     expect(job.forecast).not.toHaveBeenCalled();
+  });
+
+  it("still pays, but reports it, when the wallet is running low on fees", async () => {
+    // The fund in an unknown city gets no forecasts, so it can never cost anything.
+    const { chain, job, done } = setup(["beitbridge", "unknown"], ["beitbridge"]);
+    // One payout to 150 workers and three more forecasts, at 10 gwei.
+    const needed = (130_000n + 150n * 80_000n + 3n * 110_000n) * 10n ** 10n;
+    chain.fees.mockResolvedValueOnce({ balance: needed - 1n, gasPrice: 10n ** 10n });
+    expect(await runDaily(job)).toEqual(["network fees: the forecast wallet is running low. Send it some test TAO."]);
+    expect(done.get("1/1")).toBe(150n);
+    chain.fees.mockResolvedValueOnce({ balance: needed, gasPrice: 10n ** 10n });
+    expect(await runDaily(job)).toEqual([]);
   });
 
   it("sends nothing in a dry run", async () => {

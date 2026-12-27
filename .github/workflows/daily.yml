@@ -1,0 +1,58 @@
+name: Daily forecast
+
+on:
+  schedule:
+    # Zeus offers the forecast we need from about 01:30 to 07:30 UTC. GitHub can start late or skip a
+    # turn, so there are five tries. Once one has worked, the others find nothing left to do.
+    - cron: "11 2,3,4 * * *" # A failure here is quiet, because another try follows.
+    - cron: "11 5,6 * * *" # A failure here sends an email, with time left to run it by hand.
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only look, send nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Two runs at once would get in each other's way.
+concurrency:
+  group: daily-forecast
+
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --omit=dev --ignore-scripts
+      - name: Read the forecast and pay
+        continue-on-error: ${{ github.event.schedule == '11 2,3,4 * * *' }}
+        run: node scripts/daily.mjs ${{ inputs.dry_run && '--dry-run' || '' }}
+        env:
+          BITTENSOR_RPC_URL: https://test.chain.opentensor.ai
+          FORECASTER_PRIVATE_KEY: ${{ secrets.FORECASTER_PRIVATE_KEY }}
+          ZEUS_API_KEY: ${{ secrets.ZEUS_API_KEY }}
+      # Anyone can download files from a public repository, and Zeus's exact replies are not ours to
+      # publish. This locks them with a public key, so only the holder of the private one can read them.
+      - name: Lock Zeus's exact replies
+        if: ${{ always() && hashFiles('.local/forecasts/*') != '' }}
+        run: tar -cz -C ../.local forecasts | openssl cms -encrypt -binary -aes-256-cbc -outform DER -out ../forecasts.locked ../.github/forecast-lock.pem
+      - uses: actions/upload-artifact@v7
+        if: ${{ always() && hashFiles('forecasts.locked') != '' }}
+        with:
+          name: forecasts-${{ github.run_id }}-${{ github.run_attempt }}
+          path: forecasts.locked
+          retention-days: 90
