@@ -44,6 +44,7 @@ export const readFund = cache(async (id: number): Promise<FundReading | null> =>
   const city = cityIds.find((name) => cityKey(name) === fund.city);
   return {
     id,
+    cityId: city ?? null,
     cityName: city ? getCity(city).name : null,
     today: Number(today),
     status: fund.status === 2 ? "active" : "draft",

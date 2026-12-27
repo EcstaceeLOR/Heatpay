@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dollars, heightScale, viewFund, weekday, type FundReading } from "./fundView";
+import { daysToCompare, dollars, heightScale, viewFund, weekday, type FundReading } from "./fundView";
 
 const MON_28_DEC = Date.UTC(2026, 11, 28) / 86_400_000;
 const TEN = 10_000_000n;
 
 /** The real Beitbridge fund on 28 December 2026, with the real highs forecast a day earlier. */
 const fund: FundReading = {
-  id: 2, cityName: "Beitbridge", today: MON_28_DEC, status: "active", startDay: MON_28_DEC - 1, endDay: MON_28_DEC + 29,
+  id: 2, cityId: "beitbridge", cityName: "Beitbridge", today: MON_28_DEC, status: "active", startDay: MON_28_DEC - 1, endDay: MON_28_DEC + 29,
   amountPerWorker: TEN, balance: 400_000_000n, workers: 20,
   limits: [3940, 3940, 3940, 3920, 3920, 3920, ...Array<number>(25).fill(3900)],
   forecast: { day: MON_28_DEC, highs: [3985, 4035, 4210, 2910, 2810, 2900] },
@@ -57,6 +57,29 @@ describe("viewFund", () => {
 
 it("gives a made-up town a name that says so", () => {
   expect(viewFund({ ...fund, cityName: null }).headline).toBe("No unusual hot spell coming in Test Town");
+});
+
+describe("daysToCompare", () => {
+  const compare = (change: Partial<FundReading>) => daysToCompare({ ...fund, ...change }, viewFund({ ...fund, ...change }));
+
+  it("uses the hot days ahead", () => {
+    expect(compare({})).toEqual({ firstDay: MON_28_DEC + 2, lastDay: MON_28_DEC + 4, heatExpected: true, limit: 3920 });
+  });
+
+  it("uses the whole forecast when no day is hot", () => {
+    const forecast = { day: MON_28_DEC, highs: [3000, 3000, 3000, 3000, 3000, 3000] };
+    expect(compare({ forecast })).toMatchObject({ firstDay: MON_28_DEC + 2, lastDay: MON_28_DEC + 7, heatExpected: false });
+  });
+
+  it("keeps to the paid spell, even once a newer forecast has cooled", () => {
+    const forecast = { day: MON_28_DEC, highs: [3000, 3000, 3000, 3000, 3000, 3000] };
+    expect(compare({ forecast, payouts: [payout(20, MON_28_DEC + 1)] })).toMatchObject({ firstDay: MON_28_DEC + 1, lastDay: MON_28_DEC + 3, heatExpected: true });
+  });
+
+  it("has nothing to compare with an old forecast or none", () => {
+    expect(compare({ forecast: null })).toBeNull();
+    expect(compare({ forecast: { ...fund.forecast!, day: MON_28_DEC - 1 } })).toBeNull();
+  });
 });
 
 describe("heightScale", () => {
