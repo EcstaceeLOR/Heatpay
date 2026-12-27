@@ -70,7 +70,7 @@ export default function ResultsPage() {
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {never.length} heatwaves it missed</h2>
-          <p>Each had three or more unusually hot days in a row, and workers would have received nothing. For {never.length - heldBack} of them, the forecast did not show three such days in a row, 2 to 5 days ahead.{heldBack > 0 && ` For the other ${heldBack} it did, but our rule does not pay again for heat that starts within 7 days of the last days it paid for.`} The number under each picture is the hottest day.</p>
+          <p>Each had three or more unusually hot days in a row, and workers would have received nothing for it. For {never.length - heldBack} of them, the forecast did not show three such days in a row, 2 to 5 days ahead.{heldBack > 0 && ` For the other ${heldBack} it did, but our rule does not pay again for heat that starts within 7 days of the last days it paid for.`} The number under each picture is the hottest day.</p>
         </div>
         <ol className={styles.scenes} style={columns(never.length)}>{never.map((wave) => <WaveScene key={`${wave.town}${wave.firstDay}`} {...wave} />)}</ol>
       </section>
