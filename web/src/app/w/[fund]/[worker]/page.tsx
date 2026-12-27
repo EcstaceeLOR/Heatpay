@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Noto_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -14,6 +15,9 @@ import { Languages } from "./Languages";
 import { Listen } from "./Listen";
 import { Scene } from "./Scene";
 import styles from "./worker.module.css";
+
+/** Our own fonts have no ɓ, ɗ or ƙ. Phones only download this one for a Hausa page. */
+const hausaFont = Noto_Sans({ subsets: ["latin", "latin-ext"], weight: "variable", preload: false, variable: "--font-hausa" });
 
 type Props = {
   params: Promise<{ fund: string; worker: string }>;
@@ -45,7 +49,7 @@ export default async function WorkerPage({ params, searchParams }: Props) {
   const spoken = state === "paid" ? message : `${title}. ${message}`;
 
   return (
-    <main className={styles.page} lang={language}>
+    <main className={`${styles.page} ${language === "ha" ? `${hausaFont.variable} ${styles.hausa}` : ""}`} lang={language}>
       {state === "onTheWay" && <AutoRefresh seconds={15} />}
       {languages.length > 1 && <Languages languages={languages.map((id) => ({ id, name: workerText[id].name }))} current={language} cookie={LANGUAGE_COOKIE} />}
       <Scene />

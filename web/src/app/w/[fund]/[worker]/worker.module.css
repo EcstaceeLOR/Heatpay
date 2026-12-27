@@ -6,6 +6,17 @@
   line-height: 1.4;
 }
 
+.hausa {
+  --font-display: var(--font-hausa);
+  font-family: var(--font-hausa), sans-serif;
+}
+
+.hausa h1,
+.hausa h2,
+.hausa .days strong {
+  font-weight: 900;
+}
+
 .languages {
   display: flex;
   flex-wrap: wrap;
