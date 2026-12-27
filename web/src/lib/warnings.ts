@@ -1,5 +1,5 @@
 import { askChutes } from "./chutes.ts";
-import type { CityId } from "./cities.ts";
+import { countries, type CityId } from "./cities.ts";
 import { isoDay } from "./days.ts";
 
 /**
@@ -51,25 +51,26 @@ const NOT_NEWS = [
 ];
 
 /** `site` is the national weather service, set only where we have checked it is the real one. */
-const PLACES: Record<CityId, { town: string; country: string; site?: string }> = {
-  tunis: { town: "Tunis", country: "Tunisia", site: "meteo.tn" },
-  kano: { town: "Kano", country: "Nigeria", site: "nimet.gov.ng" },
-  maiduguri: { town: "Maiduguri, Borno", country: "Nigeria", site: "nimet.gov.ng" },
-  sokoto: { town: "Sokoto", country: "Nigeria", site: "nimet.gov.ng" },
-  katsina: { town: "Katsina", country: "Nigeria", site: "nimet.gov.ng" },
-  yola: { town: "Yola, Adamawa", country: "Nigeria", site: "nimet.gov.ng" },
-  niamey: { town: "Niamey", country: "Niger" },
-  ouagadougou: { town: "Ouagadougou", country: "Burkina Faso" },
-  cairo: { town: "Cairo", country: "Egypt" },
-  khartoum: { town: "Khartoum", country: "Sudan" },
-  athens: { town: "Athens", country: "Greece" },
-  baghdad: { town: "Baghdad", country: "Iraq" },
-  upington: { town: "Upington, Northern Cape", country: "South Africa", site: "weathersa.co.za" },
-  beitbridge: { town: "Beitbridge, Matabeleland South", country: "Zimbabwe", site: "weatherzw.org.zw" },
+const PLACES: Record<CityId, { town: string; site?: string }> = {
+  tunis: { town: "Tunis", site: "meteo.tn" },
+  kano: { town: "Kano", site: "nimet.gov.ng" },
+  maiduguri: { town: "Maiduguri, Borno", site: "nimet.gov.ng" },
+  sokoto: { town: "Sokoto", site: "nimet.gov.ng" },
+  katsina: { town: "Katsina", site: "nimet.gov.ng" },
+  yola: { town: "Yola, Adamawa", site: "nimet.gov.ng" },
+  niamey: { town: "Niamey" },
+  ouagadougou: { town: "Ouagadougou" },
+  cairo: { town: "Cairo" },
+  khartoum: { town: "Khartoum" },
+  athens: { town: "Athens" },
+  baghdad: { town: "Baghdad" },
+  upington: { town: "Upington, Northern Cape", site: "weathersa.co.za" },
+  beitbridge: { town: "Beitbridge, Matabeleland South", site: "weatherzw.org.zw" },
 };
 
 export async function findWarnings(search: WarningSearch, { desearchKey, chutesKey, fetch: get = fetch }: Tools): Promise<Warning[]> {
-  const { town, country, site } = PLACES[search.city];
+  const { town, site } = PLACES[search.city];
+  const country = countries[search.city];
   const ask = async (query: string, domains?: string[]) => {
     const response = await get(SEARCH_URL, {
       method: "POST",
@@ -136,7 +137,8 @@ type Answer = { index: number; answer: "heat" | "no heat" | "unclear"; quote: st
 
 /** Ask the AI what each page expects. An answer counts only if it is about our days and quotes the page word for word. */
 async function compare(search: WarningSearch, sources: Source[], key: string, get: typeof fetch): Promise<Answer[]> {
-  const { town, country } = PLACES[search.city];
+  const { town } = PLACES[search.city];
+  const country = countries[search.city];
   const days = `${isoDay(search.firstDay)} to ${isoDay(search.lastDay)}`;
   const instructions = `You compare weather pages. For each page decide what it expects for ${town} (${country}), or for a wider area that clearly includes it, on any of the days ${days}.
 - "heat": it warns of a heatwave or extreme heat there on those days, or forecasts highs above ${(search.limit / 100).toFixed(1)}C.

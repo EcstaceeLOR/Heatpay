@@ -22,6 +22,7 @@ export const heatPayAbi = parseAbi([
   "function submitForecast(bytes32 city, uint32 day, int16[6] highs, bytes32 fullHash)",
   "function trigger(uint256 fundId) returns (uint256)",
   "function payWorkers(uint256 fundId, uint256 number) returns (uint256)",
+  "event FundCreated(uint256 indexed fundId, address indexed organisation, bytes32 indexed city, uint32 startDay, uint32 endDay, uint128 amountPerWorker)",
   "event PayoutTriggered(uint256 indexed fundId, uint256 indexed number, uint32 forecastDay, uint32 spellStart, uint128 owed)",
   "event WorkerPaid(uint256 indexed fundId, uint256 indexed number, address indexed worker, uint256 amount)",
   "event PaymentFailed(uint256 indexed fundId, uint256 indexed number, address indexed worker, uint256 amount)",
@@ -33,6 +34,13 @@ export const heatPayAbi = parseAbi([
   "error NotEnoughMoney(uint256 balance, uint256 needed)",
   "error NothingToPay()",
   "error WrongStatus(uint8 current)",
+]);
+
+export const testDollarAbi = parseAbi([
+  "function mint(address to, uint256 amount)",
+  "function approve(address spender, uint256 amount) returns (bool)",
+  "function allowance(address owner, address spender) view returns (uint256)",
+  "function balanceOf(address owner) view returns (uint256)",
 ]);
 
 export type Fund = { id: bigint; active: boolean; endDay: number; city: Hex; amountPerWorker: bigint; balance: bigint; payoutCount: number; workers: bigint };

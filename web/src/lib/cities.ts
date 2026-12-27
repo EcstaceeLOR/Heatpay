@@ -14,6 +14,12 @@ export type City = {
 
 const cities: Record<CityId, City> = data;
 
+export const countries: Record<CityId, string> = {
+  tunis: "Tunisia", kano: "Nigeria", maiduguri: "Nigeria", sokoto: "Nigeria", katsina: "Nigeria", yola: "Nigeria",
+  niamey: "Niger", ouagadougou: "Burkina Faso", cairo: "Egypt", khartoum: "Sudan", athens: "Greece", baghdad: "Iraq",
+  upington: "South Africa", beitbridge: "Zimbabwe",
+};
+
 export const cityIds = Object.keys(data) as CityId[];
 
 export function isCityId(value: string): value is CityId {

@@ -1,0 +1,393 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.page h2 {
+  font-size: 26px;
+}
+
+.page button,
+.file {
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 16px var(--gutter) 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.title {
+  padding: 16px var(--gutter) 28px;
+}
+
+.towns {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.town {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  min-height: 150px;
+  padding: 14px;
+  border: 0;
+  background: var(--warm);
+  color: var(--maroon);
+  text-align: left;
+}
+
+.page .town {
+  font-weight: 400;
+}
+
+.town[data-heat="1"] { background: #ff8a14; }
+.town[data-heat="2"] { background: var(--hot-1); color: #fff; }
+.town[data-heat="3"] { background: var(--hot-2); color: #fff; }
+
+.town[aria-pressed="true"] {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.town:focus-visible {
+  outline-offset: -6px;
+}
+
+.name {
+  max-width: 100%;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(15px, 1.45vw, 19px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.limit {
+  margin-top: 8px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.split,
+.people,
+.lock,
+.opening {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 32px 56px;
+  padding: 40px var(--gutter);
+}
+
+.rule {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 40px var(--gutter);
+  background: var(--haze);
+}
+
+.stepper {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  font-weight: 800;
+}
+
+.stepper div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper button {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--maroon);
+  border-radius: 24px;
+  background: none;
+  color: var(--maroon);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.stepper button:last-child {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper output {
+  min-width: 88px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 40px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.stepper small {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.people {
+  background: #fff3cf;
+}
+
+.people > div {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 40px var(--gutter);
+}
+
+.people > div:last-child {
+  padding-left: 0;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tools button,
+.tools a,
+.file,
+.keep button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 6px 22px;
+  border: 3px solid currentColor;
+  border-radius: 28px;
+  background: none;
+  color: inherit;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.tools button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.file:focus-within {
+  outline: 3px solid var(--maroon);
+  outline-offset: 3px;
+}
+
+.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.small {
+  font-size: 15px;
+}
+
+.people textarea {
+  width: 100%;
+  padding: 14px;
+  border: 3px solid var(--maroon);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--maroon);
+  font: 16px/1.5 var(--font-text), sans-serif;
+  resize: vertical;
+}
+
+.found ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  color: var(--hot-3);
+}
+
+.lock {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.lock > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 14px;
+  padding: 40px var(--gutter);
+}
+
+.lock h2 {
+  color: var(--sun);
+  font-size: clamp(28px, 3.4vw, 44px);
+}
+
+.lock button,
+.tools .main {
+  min-height: 56px;
+  padding: 8px 28px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sun);
+  color: var(--maroon);
+  font-size: 18px;
+}
+
+.lock button:disabled {
+  background: #6d4650;
+  color: #fff;
+  cursor: default;
+}
+
+.opening {
+  flex: 1;
+  align-items: stretch;
+  margin-top: 16px;
+}
+
+.opening > div {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: 40px var(--gutter);
+  font-size: 18px;
+}
+
+.opening h1 {
+  font-size: clamp(30px, 3.6vw, 48px);
+}
+
+.opening .main {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.problem {
+  color: var(--hot-3);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  background: var(--haze);
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 76px;
+  padding: 12px var(--gutter);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.steps li[data-state="now"] {
+  background: var(--warm);
+}
+
+.steps li[data-state="done"] {
+  background: var(--shade);
+  color: #fff;
+}
+
+.keep {
+  background: var(--shade);
+  color: #fff;
+}
+
+.keep button {
+  justify-self: start;
+}
+
+.keep .plain {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  text-decoration: underline;
+}
+
+@media (max-width: 1000px) {
+  .towns {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .towns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .town {
+    min-height: 112px;
+    padding-left: var(--gutter);
+  }
+
+  .name {
+    font-size: 18px;
+  }
+
+  .split,
+  .people,
+  .lock,
+  .opening {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .numbers,
+  .rule,
+  .people > div,
+  .lock > div,
+  .opening > div {
+    padding-block: 28px;
+  }
+
+  .people > div:last-child {
+    padding-top: 0;
+    padding-left: var(--gutter);
+  }
+
+  .steps li {
+    min-height: 60px;
+    font-size: 18px;
+  }
+}

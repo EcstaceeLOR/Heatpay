@@ -19,6 +19,9 @@ async function load({ params }: Props): Promise<FundReading> {
   return fund ?? notFound();
 }
 
+/** The funds we opened ourselves, with made-up workers. */
+const DEMO_FUNDS = [1, 2];
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
   // A network failure is shown by the page itself, not by its title.
   const { id } = await props.params;
@@ -82,7 +85,7 @@ export default async function FundPage(props: Props) {
         ) : (
           <p><strong>This is a test fund. The town and its forecast are made up.</strong> The payments really happened on the test network.</p>
         )}
-        <p>Test network: this money has no value, and the workers are made up.</p>
+        <p>Test network: this money has no value{DEMO_FUNDS.includes(fund.id) && ", and the workers are made up"}.</p>
         <p className={styles.hash}>Contract {heatPayAddress}</p>
       </footer>
     </main>
