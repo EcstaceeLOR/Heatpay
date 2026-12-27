@@ -15,7 +15,8 @@
     "forecast": "node --env-file=.env.local scripts/forecast.mjs",
     "message": "node --env-file=.env.local scripts/message.mjs",
     "daily": "node --env-file=.env.local scripts/daily.mjs",
-    "demo-fund": "node --env-file=../contracts/.env scripts/demo-fund.mjs"
+    "demo-fund": "node --env-file=../contracts/.env scripts/demo-fund.mjs",
+    "replay": "node --env-file=../contracts/.env scripts/replay.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

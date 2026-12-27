@@ -344,7 +344,7 @@ contract HeatPay {
     }
 
     /// @notice Today, as whole days since 1 January 1970 (UTC).
-    function today() public view returns (uint256) {
+    function today() public view virtual returns (uint256) {
         return block.timestamp / 1 days;
     }
 

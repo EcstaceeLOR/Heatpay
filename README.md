@@ -66,6 +66,15 @@ To run it by hand instead, it needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FOR
 
 `npm run demo-fund -- beitbridge` creates a test fund with 20 made-up workers.
 
+**The replay**
+
+```
+npm run replay             # the Tunis heatwave of August 2026, start to finish
+npm run replay -- --save   # the same, and show this run on the /replay page
+```
+
+It sends the archived forecasts of 20 and 21 August 2026 through a separate contract, `ReplayHeatPay`, and pays 20 made-up workers. That contract is `HeatPay` with one difference: its owner can set the calendar, to past days only. Deploy your own with `npm run deploy -- ReplayHeatPay <token address> <your address>`. It needs `DEPLOYER_PRIVATE_KEY` in `contracts/.env`, and about 0.02 test TAO a run.
+
 ## Starting a fund on the site
 
 The `/start` page needs no wallet. The browser makes a key for the organisation and keeps it, along with the workers' names and phone numbers. Our server never receives them. It only sends the new wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
@@ -78,6 +87,7 @@ This is for the test network only. Real money would need a proper wallet for the
 |---|---|
 | HeatPay | `0x5b54d1c28556ff330e602a6ce5fec6aa3f13daf4` |
 | TestDollar | `0x3604dd6729f6f907e23e80c26c851cc122bde4be` |
+| ReplayHeatPay (past events only) | `0x1c4b0dadc6fc1f0c9b207c295ef1cd24bcbbba02` |
 
 They are also in `deployments.json`. We use this script because Foundry's `forge script` cannot simulate Bittensor's network.
 

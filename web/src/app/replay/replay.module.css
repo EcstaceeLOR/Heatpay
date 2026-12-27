@@ -1,0 +1,382 @@
+.page {
+  display: flex;
+  flex-direction: column;
+}
+
+.page ol,
+.page ul {
+  list-style: none;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 16px var(--gutter) 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  text-decoration: none;
+}
+
+.player {
+  position: relative;
+}
+
+.label {
+  position: absolute;
+  top: 14px;
+  left: var(--gutter);
+  z-index: 1;
+  padding: 4px 14px;
+  border-radius: 20px;
+  background: var(--maroon);
+  color: #fff;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding: 16px var(--gutter) 28px;
+  font-size: 18px;
+}
+
+.head h1 {
+  max-width: 21em;
+}
+
+.head p {
+  max-width: 48em;
+}
+
+.sky {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  height: clamp(220px, 40vh, 380px);
+  padding: 0 calc(var(--gutter) / 2);
+  overflow: hidden;
+  background: linear-gradient(to top, var(--warm) var(--at), var(--maroon) var(--at), var(--maroon) calc(var(--at) + 3px), var(--haze) calc(var(--at) + 3px));
+}
+
+.sky li {
+  position: relative;
+}
+
+.sky li[data-today="true"] {
+  background: rgb(255 255 255 / 0.35);
+}
+
+.sun,
+.ring,
+.house {
+  flex: none;
+  opacity: 0;
+}
+
+.sun[data-shown="true"],
+.ring[data-shown="true"],
+.house[data-shown="true"] {
+  opacity: 1;
+}
+
+.sun {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid var(--maroon);
+  border-radius: 50%;
+  background: #fff3cf;
+}
+
+.sun[data-up="true"] {
+  border-color: var(--hot-2);
+  background: var(--hot-2);
+}
+
+.ring {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--maroon);
+  border-radius: 50%;
+}
+
+.house {
+  width: 24px;
+  height: 24px;
+  fill: var(--shade);
+}
+
+.sky .sun,
+.sky .ring,
+.sky .house {
+  position: absolute;
+  bottom: var(--at);
+  left: 50%;
+  transform: translate(-50%, 50%);
+  transition: bottom 1.4s ease-out, opacity 0.5s;
+}
+
+.sky .sun {
+  width: clamp(18px, 2.6vw, 34px);
+  height: clamp(18px, 2.6vw, 34px);
+}
+
+.sky .ring {
+  width: clamp(26px, 3.6vw, 48px);
+  height: clamp(26px, 3.6vw, 48px);
+}
+
+.sky .ring[data-hot="true"] {
+  border-width: 4px;
+}
+
+/* The house stands on the horizon. */
+.sky .house {
+  width: clamp(28px, 4.4vw, 60px);
+  height: clamp(28px, 4.4vw, 60px);
+  transform: translate(-50%, 8%);
+}
+
+.ground {
+  display: grid;
+  grid-template-columns: repeat(var(--days), minmax(0, 1fr));
+  gap: 6px 0;
+  padding: 0 calc(var(--gutter) / 2) 20px;
+  background: var(--warm);
+  text-align: center;
+}
+
+.ground span {
+  padding: 4px 0;
+  font-weight: 700;
+}
+
+.ground span[data-today="true"] {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.paidFor,
+.heatwave {
+  padding: 4px 2px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.2;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.paidFor[data-shown="true"],
+.heatwave[data-shown="true"] {
+  opacity: 1;
+}
+
+.paidFor {
+  grid-row: 2;
+  background: var(--shade);
+}
+
+.heatwave {
+  grid-row: 3;
+  background: var(--hot-2);
+}
+
+.caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px 48px;
+  align-items: center;
+  min-height: 190px;
+  padding: 28px var(--gutter);
+  background: var(--maroon);
+  color: #fff;
+  font-size: 18px;
+}
+
+.caption h2 {
+  color: var(--sun);
+  font-size: clamp(24px, 2.8vw, 36px);
+}
+
+.caption > div:first-child {
+  display: grid;
+  gap: 10px;
+}
+
+.caption p {
+  max-width: 44em;
+}
+
+.controls {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  font-size: 16px;
+}
+
+.controls button {
+  min-width: 230px;
+  min-height: 56px;
+  padding: 8px 26px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sun);
+  color: var(--maroon);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding: 24px var(--gutter);
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.line {
+  width: 26px;
+  border-top: 3px solid var(--maroon);
+}
+
+.trust {
+  display: grid;
+  gap: 20px;
+  padding: 36px var(--gutter) 40px;
+  background: #fff3cf;
+}
+
+.trust > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 20px 56px;
+}
+
+.trust h2,
+.proof h2 {
+  font-size: clamp(24px, 2.6vw, 34px);
+}
+
+.proof {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding: 40px var(--gutter);
+}
+
+.proof > div {
+  display: grid;
+  gap: 12px;
+}
+
+.proof ol {
+  display: grid;
+  gap: 14px;
+}
+
+.proof li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  font-size: 17px;
+}
+
+.proof li span {
+  font-weight: 800;
+}
+
+.proof li div {
+  display: grid;
+}
+
+.proof code,
+.hash {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.proof summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 50px;
+  padding: 0 24px;
+  border: 3px solid var(--maroon);
+  border-radius: 28px;
+  font-weight: 800;
+  list-style: none;
+  cursor: pointer;
+}
+
+.proof summary::-webkit-details-marker {
+  display: none;
+}
+
+.scroll {
+  margin-top: 14px;
+  overflow-x: auto;
+  background: #fff3cf;
+}
+
+.scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scroll th,
+.scroll td {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--haze);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.foot {
+  display: grid;
+  gap: 8px;
+  padding: 28px var(--gutter) 40px;
+  background: var(--haze);
+  font-size: 15px;
+}
+
+.foot p {
+  max-width: 60em;
+}
+
+@media (max-width: 760px) {
+  .caption {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    align-content: space-between;
+    min-height: 330px;
+  }
+
+  .paidFor,
+  .heatwave {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky .sun,
+  .sky .ring,
+  .sky .house,
+  .paidFor,
+  .heatwave {
+    transition: none;
+  }
+}

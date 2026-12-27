@@ -78,6 +78,7 @@ export default function ResultsPage() {
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>The {right.length} times it was right</h2>
+          <p>You can <Link href="/replay">watch one of them as a replay</Link>.</p>
         </div>
         <ol className={styles.scenes} style={columns(right.length)}>{right.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
       </section>
