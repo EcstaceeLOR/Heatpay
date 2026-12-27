@@ -36,6 +36,25 @@ export const openSteps = [
 ] as const;
 export type StepId = (typeof openSteps)[number]["id"];
 
+/**
+ * Give up on any call that takes too long, so a lost connection can never leave the page stuck.
+ * One call that was given up on may still go through. openFund looks for that when it runs again.
+ */
+export function withTimeLimit(chain: FundChain, limit: number): FundChain {
+  const limited = Object.entries(chain).map(([name, call]) => [name, async (...args: unknown[]) => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tooLong = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`${name} took too long.`)), limit);
+    });
+    try {
+      return await Promise.race([(call as (...args: unknown[]) => Promise<unknown>)(...args), tooLong]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }]);
+  return Object.fromEntries(limited) as FundChain;
+}
+
 /** The most the test token gives out at once. */
 const MAX_MINT = 10_000_000_000n;
 

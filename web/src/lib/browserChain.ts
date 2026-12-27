@@ -4,7 +4,11 @@ import { bittensorTestnet as chain, heatPayAddress, testDollarAddress } from "./
 import { PlainError } from "./explainError.ts";
 import { GAS_PRICE, gasToOpenFund } from "./gas.ts";
 import { heatPayAbi, testDollarAbi } from "./heatpay.ts";
-import type { FundChain } from "./openFund.ts";
+import { withTimeLimit, type FundChain } from "./openFund.ts";
+
+/** A step normally takes one or two blocks of 12 seconds. */
+const RECEIPT_LIMIT = 75_000;
+const CALL_LIMIT = 90_000;
 
 const heatPay = { address: heatPayAddress, abi: heatPayAbi } as const;
 const dollar = { address: testDollarAddress, abi: testDollarAbi } as const;
@@ -17,13 +21,13 @@ export function connectOrganisation(key: Hex): FundChain {
   const wallet = createWalletClient({ account, chain, transport });
 
   async function confirm(sent: Promise<Hex>): Promise<TransactionReceipt> {
-    const receipt = await reader.waitForTransactionReceipt({ hash: await sent, timeout: 120_000 });
+    const receipt = await reader.waitForTransactionReceipt({ hash: await sent, timeout: RECEIPT_LIMIT });
     if (receipt.status !== "success") throw new PlainError("The network refused this step.");
     return receipt;
   }
   const options = { account, gasPrice: GAS_PRICE } as const;
 
-  return {
+  return withTimeLimit({
     today: async () => Number(await reader.readContract({ ...heatPay, functionName: "today" })),
     async ensureGas(workers, days) {
       if ((await reader.getBalance({ address: account.address })) >= gasToOpenFund(workers, days) * GAS_PRICE) return;
@@ -52,5 +56,5 @@ export function connectOrganisation(key: Hex): FundChain {
     async activate(id, deposit) {
       await confirm(wallet.writeContract({ ...heatPay, ...options, functionName: "activate", args: [BigInt(id), deposit] }));
     },
-  };
+  }, CALL_LIMIT);
 }

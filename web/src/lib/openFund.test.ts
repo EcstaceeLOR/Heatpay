@@ -1,7 +1,7 @@
 import type { Address } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { cityKey } from "./cities";
-import { openFund, openSteps, type FundChain, type FundPlan } from "./openFund";
+import { openFund, openSteps, withTimeLimit, type FundChain, type FundPlan } from "./openFund";
 
 const TODAY = 20_815;
 const wallet = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as Address;
@@ -41,6 +41,21 @@ function setup(fail?: { at: keyof FundChain; after: boolean }) {
   const open = (steps: string[] = []) => openFund(plan, saved.id, chain, { onStep: (step) => steps.push(step), onCreated: (id) => (saved.id = id) });
   return { state, chain, open };
 }
+
+it("gives up on a call that never answers, then carries on", async () => {
+  vi.useFakeTimers();
+  const { state, chain } = setup();
+  vi.mocked(chain.addWorkers).mockImplementationOnce(() => new Promise(() => {}));
+  const limited = withTimeLimit(chain, 90_000);
+  const onCreated = vi.fn();
+  const stuck = expect(openFund(plan, null, limited, { onStep: () => {}, onCreated })).rejects.toThrow("addWorkers took too long");
+  await vi.advanceTimersByTimeAsync(90_000);
+  await stuck;
+  expect(await openFund(plan, onCreated.mock.calls[0]![0], limited, { onStep: () => {}, onCreated })).toBe(1);
+  expect(state.funds).toMatchObject([{ locked: DEPOSIT }]);
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+});
 
 describe("openFund", () => {
   it("opens and locks a fund with the right rule, workers and money", async () => {
