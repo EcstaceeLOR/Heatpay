@@ -1,0 +1,52 @@
+:root {
+  color-scheme: light;
+  --sun: #ffc21a;
+  --haze: #ffdb73;
+  --warm: #ffa012;
+  --maroon: #3a0a16;
+  --shade: #0b5f5a;
+  --hot-1: #cf3d0e;
+  --hot-2: #b92a0c;
+  --hot-3: #941808;
+  --gutter: clamp(16px, 3.2vw, 40px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--sun);
+  color: var(--maroon);
+  font: 16px/1.45 var(--font-text), system-ui, sans-serif;
+}
+
+h1,
+h2,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display), sans-serif;
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(30px, 4.1vw, 52px);
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
