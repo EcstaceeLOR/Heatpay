@@ -1,4 +1,5 @@
 import { formatUnits } from "viem";
+import type { CityId } from "./cities.ts";
 
 /** Days between a forecast and the first daily high the contract keeps from it. */
 const FIRST_DAY_AHEAD = 2;
@@ -7,6 +8,8 @@ const HOT_DAYS = 3;
 /** A fund as read from the contract. Days are days since 1970, temperatures hundredths of a degree. */
 export type FundReading = {
   id: number;
+  /** Null for a made-up town. */
+  cityId: CityId | null;
   /** Null for a made-up town, whose forecasts are made up too. */
   cityName: string | null;
   today: number;
@@ -83,6 +86,23 @@ function headline(fund: FundReading, state: FundState, paidSpell?: number): stri
 }
 
 export const townName = ({ cityName }: Pick<FundReading, "cityName">) => cityName ?? "Test Town";
+
+/**
+ * The days to look for warnings about: the paid hot spell, or any hot days ahead, or the whole
+ * forecast when it has none. Null when there is no forecast for today to compare with.
+ */
+export function daysToCompare({ today, forecast, limits, startDay }: FundReading, { payout, days }: FundView) {
+  const range = (firstDay: number, lastDay: number, heatExpected: boolean) => {
+    const limit = limits[firstDay - startDay];
+    return limit === undefined ? null : { firstDay, lastDay, heatExpected, limit };
+  };
+  if (payout && payout.spellStart + HOT_DAYS > today) return range(payout.spellStart, payout.spellStart + HOT_DAYS - 1, true);
+  if (forecast?.day !== today) return null;
+  const known = days.filter(({ high, limit }) => high !== null && limit !== null);
+  const hot = known.filter((column) => column.hot);
+  const chosen = hot.length > 0 ? hot : known;
+  return chosen.length > 0 ? range(chosen[0]!.day, chosen.at(-1)!.day, hot.length > 0) : null;
+}
 
 /** Every day from tomorrow to the end of the forecast. Days the contract holds no high for have a null high. */
 function comingDays({ today, forecast, limits, startDay }: FundReading): DayColumn[] {

@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type CSSProperties } from "react";
 import { heatPayAddress } from "@/lib/chain";
-import { degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
+import { cachedWarnings } from "@/lib/cachedWarnings";
+import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
 import { readFund, readProof } from "@/lib/readFund";
 import { AutoRefresh } from "./AutoRefresh";
 import styles from "./fund.module.css";
@@ -56,6 +57,12 @@ export default async function FundPage(props: Props) {
           <p>The dashed line is the limit for this town on that date. It is never below 35°C. Three days in a row above it, starting 2 to 5 days after the forecast, release the money.</p>
           <p>This covers <strong>unusual</strong> heat, not all dangerous heat. A normal hot day can still harm people.</p>
           <p>The fund runs from {longDate(fund.startDay)} to {longDate(fund.endDay)}.</p>
+        </div>
+        <div>
+          <h2>Official warnings and news</h2>
+          <Suspense fallback={<p>Looking for warnings. This can take half a minute…</p>}>
+            <Warnings fund={fund} view={view} />
+          </Suspense>
         </div>
         <div>
           <h2>Proof of payment</h2>
@@ -164,6 +171,40 @@ async function ProofList({ fund, payout }: { fund: FundReading; payout: { number
         ))}
       </ol>
       {!proof.complete && payout.workersDone >= fund.workers && <p>Some transactions were not found in the first two days, so this list is not complete.</p>}
+    </>
+  );
+}
+
+async function Warnings({ fund, view }: { fund: FundReading; view: FundView }) {
+  if (!fund.cityId) return <p>None, because this town is made up.</p>;
+  const days = daysToCompare(fund, view);
+  if (!days) return <p>We look for these once today&apos;s forecast is in, to see whether others agree with it.</p>;
+  const warnings = await cachedWarnings({ city: fund.cityId, today: fund.today, ...days });
+  const period = `${shortDate(days.firstDay)} to ${shortDate(days.lastDay)}`;
+  if (!warnings) return <p>We could not look for warnings just now. This never affects payments.</p>;
+  const says = {
+    agrees: days.heatExpected ? "Agrees: it expects this heat too" : "Agrees: no unusual heat",
+    disagrees: days.heatExpected ? "Does not agree: no unusual heat" : "Does not agree: it expects unusual heat",
+    unclear: "Does not say if the heat is unusual",
+  };
+  return (
+    <>
+      <p>
+        {warnings.length > 0 ? `What others say about ${period}.` : `We found no warning or news about ${period}. That does not mean the forecast is wrong.`}{" "}
+        These are for you to compare. They cannot start or stop a payment.
+      </p>
+      <ul className={styles.proof}>
+        {warnings.map(({ url, site, official, published, quote, verdict }) => (
+          <li key={url}>
+            <strong>{says[verdict]}</strong>
+            <q>{quote}</q>
+            <span>
+              <a href={url} rel="noreferrer nofollow">{site}</a>, {official ? "official weather service" : "news"}{published && `, ${published}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {warnings.length > 0 && <p>Found with Desearch and compared by an AI on Chutes, which can make mistakes. Open the link to check.</p>}
     </>
   );
 }

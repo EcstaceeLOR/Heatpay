@@ -55,6 +55,18 @@ describe("runDaily", () => {
     expect(done.get("1/1")).toBe(150n);
   });
 
+  it("pays everyone with Desearch and Chutes switched off, and never calls them", async () => {
+    vi.stubEnv("DESEARCH_API_KEY", "");
+    vi.stubEnv("CHUTES_API_KEY", "");
+    const network = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("switched off"));
+    const { job, done } = setup(["beitbridge"], ["beitbridge"]);
+    expect(await runDaily(job)).toEqual([]);
+    expect(done.get("1/1")).toBe(150n);
+    expect(network).not.toHaveBeenCalled();
+    network.mockRestore();
+    vi.unstubAllEnvs();
+  });
+
   it("does nothing more when run again", async () => {
     const { chain, job } = setup(["beitbridge"], ["beitbridge"]);
     await runDaily(job);
