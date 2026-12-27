@@ -171,3 +171,6 @@ BUILD_PLAN.md
 next-env.d.ts
 # Private forecast copies (never republish raw Zeus replies)
 .local/
+
+# Vercel project link
+.vercel
