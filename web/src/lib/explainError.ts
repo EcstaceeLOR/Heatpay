@@ -7,7 +7,7 @@ export class PlainError extends Error {}
 export function explainError(error: unknown): string {
   if (error instanceof PlainError) return error.message;
   if (error instanceof BaseError && error.walk((cause) => cause instanceof ContractFunctionRevertedError)) {
-    return "The network refused this step. If it happens again, go back and start again.";
+    return "The network refused this step. Reload the page and try again.";
   }
-  return "The network did not answer. Check your internet connection, then carry on.";
+  return "The network did not answer. Check your internet connection, then try again.";
 }

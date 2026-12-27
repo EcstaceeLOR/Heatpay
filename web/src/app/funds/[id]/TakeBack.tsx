@@ -17,7 +17,8 @@ export function TakeBack({ fundId, organisation, left }: Props) {
   const saved = useSyncExternalStore(onSavedFund, knownKey, () => null);
   const [opened, setOpened] = useState<Hex | null>(null);
   const [state, setState] = useState<"idle" | "working" | "done">("idle");
-  const [taken, setTaken] = useState("");
+  /** What was in the fund when the button was pressed. */
+  const [asked, setAsked] = useState("");
   const [problem, setProblem] = useState("");
   const mine = useMemo(() => saved !== null && keyOpens(saved, organisation), [saved, organisation]);
   const key = mine ? saved : opened;
@@ -34,23 +35,24 @@ export function TakeBack({ fundId, organisation, left }: Props) {
   const press = async () => {
     if (!key) return;
     setState("working");
+    setAsked(left);
     setProblem("");
     try {
       await takeBack(fundId, connectOrganisation(key));
-      setTaken(left);
       setState("done");
-      router.refresh();
     } catch (error) {
       console.warn(error);
       setProblem(explainError(error));
       setState("idle");
     }
+    router.refresh();
   };
 
-  if (state === "done") {
+  // An empty fund also means it worked, even if the network's answer never reached this browser.
+  if (state === "done" || (asked && left === "0")) {
     return (
       <section className={styles.takeBack} role="status">
-        <h2>{taken} test dollars are back with you</h2>
+        <h2>{asked} test dollars are back with you</h2>
         <p>They are in the wallet that opened this fund.{mine && " Your next fund from this browser will use them first."}</p>
       </section>
     );
