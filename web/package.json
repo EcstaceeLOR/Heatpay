@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
-    "deploy": "node --env-file=../contracts/.env scripts/deploy.mjs"
+    "deploy": "node --env-file=../contracts/.env scripts/deploy.mjs",
+    "try-testnet": "node --env-file=../contracts/.env --env-file=.env.local scripts/try-testnet.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

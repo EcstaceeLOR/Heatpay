@@ -4,7 +4,7 @@
 
 An NGO or cooperative locks money in a fund, sets a heat rule for a city and adds its workers. When the forecast meets the rule, a smart contract pays every worker, days before the heat.
 
-Working so far: the [forecast test](heatwave-test/README.md). The rest is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
+Working so far: the [forecast test](heatwave-test/README.md), and the contracts, live on Bittensor's EVM test network. The rest is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
 
 ## Set up
 
@@ -41,9 +41,19 @@ You need a wallet with test TAO and its key in `contracts/.env`. Build the contr
 ```
 cd web
 npm run deploy -- TestDollar
+npm run deploy -- HeatPay <token address> <forecaster address>
 ```
 
-Live addresses are in `deployments.json`. We use this script because Foundry's `forge script` cannot simulate Bittensor's network.
+Then `npm run try-testnet` runs a whole fund: create, add 101 workers, pay in, trigger and pay everyone. It uses made-up forecast numbers for a made-up city, and also needs `FORECASTER_PRIVATE_KEY` in `web/.env.local`.
+
+**Live contracts (Bittensor EVM testnet, chain 945)**
+
+| Contract | Address |
+|---|---|
+| HeatPay | `0x5b54d1c28556ff330e602a6ce5fec6aa3f13daf4` |
+| TestDollar | `0x3604dd6729f6f907e23e80c26c851cc122bde4be` |
+
+They are also in `deployments.json`. We use this script because Foundry's `forge script` cannot simulate Bittensor's network.
 
 ## Folders
 
