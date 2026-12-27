@@ -32,7 +32,7 @@ npm run dev
 
 Then open http://localhost:3000. Other checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
-Settings are listed in `.env.example`. They are only needed for deploying so far. Copy the file to `web/.env.local` and `contracts/.env`, and never commit the copies.
+Settings are listed in `.env.example`. Copy the file to `web/.env.local` and `contracts/.env`, and never commit the copies.
 
 **Deploying to the test network**
 
@@ -56,6 +56,12 @@ npm run daily                # submit today's forecast and pay every fund that m
 Run it once a day between about 01:30 and 07:30 UTC, while Zeus still offers the 00 UTC forecast our rule was tested on. It needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
 
 `npm run demo-fund -- beitbridge` creates a test fund with 20 made-up workers.
+
+## Starting a fund on the site
+
+The `/start` page needs no wallet. The browser makes a key for the organisation and keeps it, along with the workers' names and phone numbers. Our server never receives them. It only sends the new wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
+
+This is for the test network only. Real money would need a proper wallet for the organisation.
 
 **Live contracts (Bittensor EVM testnet, chain 945)**
 
