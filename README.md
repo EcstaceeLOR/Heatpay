@@ -32,7 +32,18 @@ npm run dev
 
 Then open http://localhost:3000. Other checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 
-Settings are listed in `.env.example`. Nothing needs them yet. When it does, copy the file to `web/.env.local` and `contracts/.env`, and never commit the copies.
+Settings are listed in `.env.example`. They are only needed for deploying so far. Copy the file to `web/.env.local` and `contracts/.env`, and never commit the copies.
+
+**Deploying to the test network**
+
+You need a wallet with test TAO and its key in `contracts/.env`. Build the contracts first, then:
+
+```
+cd web
+npm run deploy -- TestDollar
+```
+
+Live addresses are in `deployments.json`. We use this script because Foundry's `forge script` cannot simulate Bittensor's network.
 
 ## Folders
 
