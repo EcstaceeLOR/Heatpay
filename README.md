@@ -46,6 +46,17 @@ npm run deploy -- HeatPay <token address> <forecaster address>
 
 Then `npm run try-testnet` runs a whole fund: create, add 101 workers, pay in, trigger and pay everyone. It uses made-up forecast numbers for a made-up city, and also needs `FORECASTER_PRIVATE_KEY` in `web/.env.local`.
 
+**The daily job**
+
+```
+npm run daily -- --dry-run   # look only, send nothing
+npm run daily                # submit today's forecast and pay every fund that meets the rule
+```
+
+Run it once a day between about 01:30 and 07:30 UTC, while Zeus still offers the 00 UTC forecast our rule was tested on. It needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
+
+`npm run demo-fund -- beitbridge` creates a test fund with 20 made-up workers.
+
 **Live contracts (Bittensor EVM testnet, chain 945)**
 
 | Contract | Address |

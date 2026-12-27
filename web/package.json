@@ -12,7 +12,9 @@
     "test": "vitest run",
     "deploy": "node --env-file=../contracts/.env scripts/deploy.mjs",
     "try-testnet": "node --env-file=../contracts/.env --env-file=.env.local scripts/try-testnet.mjs",
-    "forecast": "node --env-file=.env.local scripts/forecast.mjs"
+    "forecast": "node --env-file=.env.local scripts/forecast.mjs",
+    "daily": "node --env-file=.env.local scripts/daily.mjs",
+    "demo-fund": "node --env-file=../contracts/.env scripts/demo-fund.mjs"
   },
   "dependencies": {
     "next": "16.5.3",
