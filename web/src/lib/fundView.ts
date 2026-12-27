@@ -1,4 +1,4 @@
-import { formatUnits } from "viem";
+import { formatUnits, type Address } from "viem";
 import type { CityId } from "./cities.ts";
 
 /** Days between a forecast and the first daily high the contract keeps from it. */
@@ -8,6 +8,8 @@ const HOT_DAYS = 3;
 /** A fund as read from the contract. Days are days since 1970, temperatures hundredths of a degree. */
 export type FundReading = {
   id: number;
+  /** The wallet that opened the fund, and the only one that can take back unused money. */
+  organisation: Address;
   /** Null for a made-up town. */
   cityId: CityId | null;
   /** Null for a made-up town, whose forecasts are made up too. */

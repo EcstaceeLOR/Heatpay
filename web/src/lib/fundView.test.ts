@@ -6,7 +6,7 @@ const TEN = 10_000_000n;
 
 /** The real Beitbridge fund on 28 December 2026, with the real highs forecast a day earlier. */
 const fund: FundReading = {
-  id: 2, cityId: "beitbridge", cityName: "Beitbridge", today: MON_28_DEC, status: "active", startDay: MON_28_DEC - 1, endDay: MON_28_DEC + 29,
+  id: 2, organisation: "0x000000000000000000000000000000000000a11c", cityId: "beitbridge", cityName: "Beitbridge", today: MON_28_DEC, status: "active", startDay: MON_28_DEC - 1, endDay: MON_28_DEC + 29,
   amountPerWorker: TEN, balance: 400_000_000n, workers: 20,
   limits: [3940, 3940, 3940, 3920, 3920, 3920, ...Array<number>(25).fill(3900)],
   forecast: { day: MON_28_DEC, highs: [3985, 4035, 4210, 2910, 2810, 2900] },

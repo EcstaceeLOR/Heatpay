@@ -11,7 +11,7 @@ export type FundPlan = {
   workers: Address[];
 };
 
-/** What opening a fund needs from the network, sent by the organisation's own wallet. */
+/** What opening a fund and taking back unused money need from the network, sent by the organisation's own wallet. */
 export type FundChain = {
   today(): Promise<number>;
   /** Make sure the wallet can pay the network's fees for the workers and days still to send. */
@@ -25,6 +25,9 @@ export type FundChain = {
   createFund(city: Hex, startDay: number, endDay: number, amount: bigint, limits: number[]): Promise<number>;
   addWorkers(fundId: number, workers: Address[]): Promise<void>;
   activate(fundId: number, deposit: bigint): Promise<void>;
+  unusedMoney(fundId: number): Promise<bigint>;
+  ensureRefundGas(): Promise<void>;
+  refund(fundId: number): Promise<void>;
 };
 
 export const openSteps = [
@@ -97,4 +100,11 @@ export async function openFund(plan: FundPlan, known: number | null, chain: Fund
   onStep("lock");
   await chain.activate(fundId, deposit);
   return fundId;
+}
+
+/** Take back what is left in a fund that has ended. Safe to call again after a lost connection. */
+export async function takeBack(fundId: number, chain: FundChain): Promise<void> {
+  if ((await chain.unusedMoney(fundId)) === 0n) return;
+  await chain.ensureRefundGas();
+  await chain.refund(fundId);
 }

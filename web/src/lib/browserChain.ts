@@ -2,7 +2,7 @@ import { createPublicClient, createWalletClient, http, parseEventLogs, type Hex,
 import { privateKeyToAccount } from "viem/accounts";
 import { bittensorTestnet as chain, heatPayAddress, testDollarAddress } from "./chain.ts";
 import { PlainError } from "./explainError.ts";
-import { GAS_PRICE, gasToOpenFund } from "./gas.ts";
+import { GAS_PRICE, GAS_TO_REFUND, gasToOpenFund } from "./gas.ts";
 import { heatPayAbi, testDollarAbi } from "./heatpay.ts";
 import { withTimeLimit, type FundChain } from "./openFund.ts";
 
@@ -27,13 +27,15 @@ export function connectOrganisation(key: Hex): FundChain {
   }
   const options = { account, gasPrice: GAS_PRICE } as const;
 
+  async function ensureBalance(gas: bigint, workers: number, days: number): Promise<void> {
+    if ((await reader.getBalance({ address: account.address })) >= gas * GAS_PRICE) return;
+    const response = await fetch("/api/gas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: account.address, workers, days }) });
+    if (!response.ok) throw new PlainError(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "We could not prepare the wallet.");
+  }
+
   return withTimeLimit({
     today: async () => Number(await reader.readContract({ ...heatPay, functionName: "today" })),
-    async ensureGas(workers, days) {
-      if ((await reader.getBalance({ address: account.address })) >= gasToOpenFund(workers, days) * GAS_PRICE) return;
-      const response = await fetch("/api/gas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: account.address, workers, days }) });
-      if (!response.ok) throw new PlainError(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "We could not prepare the wallet.");
-    },
+    ensureGas: (workers, days) => ensureBalance(gasToOpenFund(workers, days), workers, days),
     testDollars: () => reader.readContract({ ...dollar, functionName: "balanceOf", args: [account.address] }),
     allowance: () => reader.readContract({ ...dollar, functionName: "allowance", args: [account.address, heatPayAddress] }),
     async mint(amount) {
@@ -55,6 +57,11 @@ export function connectOrganisation(key: Hex): FundChain {
     },
     async activate(id, deposit) {
       await confirm(wallet.writeContract({ ...heatPay, ...options, functionName: "activate", args: [BigInt(id), deposit] }));
+    },
+    unusedMoney: async (id) => (await reader.readContract({ ...heatPay, functionName: "getFund", args: [BigInt(id)] })).balance,
+    ensureRefundGas: () => ensureBalance(GAS_TO_REFUND, 0, 0),
+    async refund(id) {
+      await confirm(wallet.writeContract({ ...heatPay, ...options, functionName: "refund", args: [BigInt(id)] }));
     },
   }, CALL_LIMIT);
 }

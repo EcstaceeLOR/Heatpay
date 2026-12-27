@@ -191,6 +191,59 @@
 }
 
 /* On a phone the week turns on its side: days run down the page and heat grows to the right. */
+.takeBack {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px 56px;
+  align-items: center;
+  padding: 32px var(--gutter);
+  background: var(--shade);
+  color: #fff;
+}
+
+.takeBack h2 {
+  font-size: clamp(26px, 3vw, 38px);
+}
+
+.takeBack div {
+  display: grid;
+  gap: 14px;
+  justify-items: start;
+}
+
+.takeBack button,
+.keyFile {
+  display: inline-flex;
+  align-items: center;
+  min-height: 54px;
+  padding: 8px 26px;
+  border: 0;
+  border-radius: 28px;
+  background: var(--sun);
+  color: var(--maroon);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.takeBack button:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.takeBack button:focus-visible,
+.keyFile:focus-within {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.keyFile input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
 @media (max-width: 760px) {
   .week {
     grid-template-columns: minmax(0, 1fr);
