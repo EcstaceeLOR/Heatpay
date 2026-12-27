@@ -12,7 +12,7 @@ F={}
 for f in glob.glob("fc/*.json"):
     r=D(f[-15:-7][:4]+"-"+f[-15:-7][4:6]+"-"+f[-15:-7][6:8]) if False else None
     s=f.replace("\\","/").split("_")[-1][:8];r=D(f"{s[:4]}-{s[4:6]}-{s[6:]}")
-    for c,v in json.load(open(f)).items():F.setdefault(c,{})[r]=[x-273.15 for x in v]
+    for c,v in json.load(open(f)).items():F.setdefault(c,{})[r]=[round(x-273.15,2) for x in v]
 obs=lambda c,x:T[c].get(x.isoformat())
 one=d.timedelta(1)
 def events(c):

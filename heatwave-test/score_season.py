@@ -12,7 +12,7 @@ T = json.load(open("truth_season.json")); TH, _ = thresholds(T); one = d.timedel
 F = {}
 for f in sorted(glob.glob("fc_season/*.json")) + sorted(glob.glob("fc/*.json")):
     r = d.datetime.strptime(f[-15:-7], "%Y%m%d").date()
-    for c, v in json.load(open(f)).items(): F.setdefault(c, {})[r] = [None if x is None else x - 273.15 for x in v]
+    for c, v in json.load(open(f)).items(): F.setdefault(c, {})[r] = [None if x is None else round(x - 273.15, 2) for x in v]  # rounded, or 39.6 can become 39.60000000000002 and count as above 39.6
 hot = lambda c, x, v: v is not None and v > TH[c][x.timetuple().tm_yday]
 obs = lambda c, x: T[c].get(x.isoformat())
 seen = lambda c, x: hot(c, x, obs(c, x))

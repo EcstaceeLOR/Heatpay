@@ -17,11 +17,12 @@ contract HeatPayTest is Test {
     HeatPay private pay;
     address private immutable ORG = makeAddr("organisation");
     address private immutable OTHER = makeAddr("other");
+    address private immutable FORECASTER = makeAddr("forecaster");
 
     function setUp() public {
         vm.warp(uint256(TODAY) * 1 days + 5 hours);
         token = new TestDollar();
-        pay = new HeatPay(token);
+        pay = new HeatPay(token, FORECASTER);
         token.mint(ORG, 10_000e6);
         token.mint(OTHER, 10_000e6);
         vm.prank(ORG);
@@ -86,9 +87,11 @@ contract HeatPayTest is Test {
         pay.createFund(CITY, TODAY, END, AMOUNT, limits);
     }
 
-    function test_constructor_rejectsANonContractToken() public {
+    function test_constructor_rejectsBadAddresses() public {
         vm.expectRevert(HeatPay.InvalidToken.selector);
-        new HeatPay(IERC20(OTHER));
+        new HeatPay(IERC20(OTHER), FORECASTER);
+        vm.expectRevert(HeatPay.InvalidForecaster.selector);
+        new HeatPay(token, address(0));
     }
 
     // --- workers ---
