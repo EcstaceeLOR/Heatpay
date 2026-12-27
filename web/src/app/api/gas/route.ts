@@ -1,7 +1,8 @@
-import { createPublicClient, createWalletClient, http, isAddress, type Address, type Hex } from "viem";
+import { createPublicClient, createWalletClient, http, isAddress, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bittensorTestnet as chain } from "@/lib/chain";
 import { GAS_PRICE, gasToOpenFund, rateLimit } from "@/lib/gas";
+import { Refused, sendGas, type FeeWallet } from "@/lib/sendGas";
 import { MAX_WORKERS } from "@/lib/workerList";
 
 /**
@@ -9,16 +10,10 @@ import { MAX_WORKERS } from "@/lib/workerList";
  * this holds a little test TAO and nothing else, so that is all a misuse could ever take.
  */
 const HOUR = 3_600_000;
+/** Each server counts its own visitors. The limit for everyone together is in `sendGas`. */
 const perVisitor = rateLimit(8, HOUR);
-const everyone = rateLimit(30, HOUR);
 
-class Refused extends Error {
-  constructor(readonly status: number, message: string) {
-    super(message);
-  }
-}
-
-/** One payment at a time, so two never use the same place in the wallet's queue. */
+/** One payment at a time on this server, so two rarely want the same place in the wallet's queue. */
 let queue: Promise<unknown> = Promise.resolve();
 
 export async function POST(request: Request): Promise<Response> {
@@ -32,9 +27,9 @@ export async function POST(request: Request): Promise<Response> {
     const key = process.env.GAS_PRIVATE_KEY?.trim();
     if (!key) throw new Refused(503, "Opening funds is not switched on here.");
     const visitor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    if (!perVisitor(visitor) || !everyone("all")) throw new Refused(429, "Many funds were opened in the last hour. Please try again later.");
+    if (!perVisitor(visitor)) throw new Refused(429, "Many funds were opened in the last hour. Please try again later.");
 
-    const turn = queue.then(() => topUp(key as Hex, address, gasToOpenFund(workers, days) * GAS_PRICE));
+    const turn = queue.then(() => sendGas(connect(key as Hex), address, gasToOpenFund(workers, days) * GAS_PRICE));
     queue = turn.catch(() => {});
     await turn;
     return Response.json({ ok: true });
@@ -45,15 +40,18 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-async function topUp(key: Hex, to: Address, needed: bigint) {
+function connect(key: Hex): FeeWallet {
   const account = privateKeyToAccount(key);
   const transport = http(process.env.BITTENSOR_RPC_URL?.trim() || undefined, { retryCount: 3, timeout: 20_000 });
   const reader = createPublicClient({ chain, transport });
-  const [theirs, ours] = await Promise.all([reader.getBalance({ address: to }), reader.getBalance({ address: account.address })]);
-  if (theirs >= needed) return;
-  const value = needed - theirs;
-  if (ours < value + 100_000n * GAS_PRICE) throw new Refused(503, "Our test money for network fees has run out. Please tell us.");
-  const hash = await createWalletClient({ account, chain, transport }).sendTransaction({ to, value, gasPrice: GAS_PRICE });
-  const { status } = await reader.waitForTransactionReceipt({ hash, timeout: 60_000 });
-  if (status !== "success") throw new Error(`Transfer ${hash} failed.`);
+  const wallet = createWalletClient({ account, chain, transport });
+  return {
+    address: account.address,
+    blockNumber: () => reader.getBlockNumber({ cacheTime: 0 }),
+    balance: (address) => reader.getBalance({ address }),
+    sent: (address, blockNumber) => reader.getTransactionCount(blockNumber === undefined ? { address, blockTag: "pending" } : { address, blockNumber }),
+    send: (to, value) => wallet.sendTransaction({ to, value, gasPrice: GAS_PRICE }),
+    confirm: async (hash) => (await reader.waitForTransactionReceipt({ hash, timeout: 60_000 })).status === "success",
+    sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
+  };
 }
