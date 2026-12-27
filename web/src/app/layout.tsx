@@ -3,7 +3,7 @@ import { Albert_Sans, Dela_Gothic_One } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-const text = Albert_Sans({ subsets: ["latin"], variable: "--font-text" });
+const text = Albert_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-text" });
 const display = Dela_Gothic_One({ subsets: ["latin"], weight: "400", variable: "--font-display" });
 
 export const metadata: Metadata = {

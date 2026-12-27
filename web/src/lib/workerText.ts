@@ -1,26 +1,25 @@
-import type { CityId } from "./cities.ts";
 import type { Language } from "./message.ts";
 import type { WorkerState } from "./workerView.ts";
 
-/** Only languages a speaker has checked are shown to workers. Add "fr" once the French is checked. */
+/** Only languages a speaker has checked are shown to workers. Add "fr" and "ha" once they are. */
 const CHECKED: Language[] = ["en"];
-const FRENCH_TOWNS: (CityId | null)[] = ["tunis", "niamey", "ouagadougou"];
+const ALL: Language[] = ["en", "ha", "fr"];
+
+export const LANGUAGE_COOKIE = "language";
 
 export function availableLanguages(): Language[] {
-  return process.env.NODE_ENV === "production" ? CHECKED : ["en", "fr"];
+  return process.env.NODE_ENV === "production" ? CHECKED : ALL;
 }
 
-/** The language asked for, else the town's own, else English. */
-export function chooseLanguage(asked: unknown, city: CityId | null, available = availableLanguages()): Language {
-  const wanted = available.find((language) => language === asked);
-  if (wanted) return wanted;
-  return FRENCH_TOWNS.includes(city) && available.includes("fr") ? "fr" : "en";
+/** English, unless the worker has just chosen another language or chose one before. */
+export function chooseLanguage(asked: unknown, remembered: unknown, available = availableLanguages()): Language {
+  const known = (choice: unknown) => available.find((language) => language === choice);
+  return known(asked) ?? known(remembered) ?? "en";
 }
 
 type Facts = { money: string; place: string };
 type Text = {
   name: string;
-  locale: string;
   /** Every state but "paid", whose heading is the amount and whose text is the worker's message. */
   states: Record<Exclude<WorkerState, "paid">, { title: string; body: (facts: Facts) => string }>;
   stayHome: string;
@@ -37,7 +36,6 @@ type Text = {
 export const workerText: Record<Language, Text> = {
   en: {
     name: "English",
-    locale: "en-GB",
     states: {
       held: { title: "Your money is waiting", body: () => "We could not put your money in your wallet. It is kept for you. Please ask the organisation that signed you up." },
       onTheWay: { title: "Your money is on its way", body: ({ money }) => `${money} will reach your wallet soon. You do not need to do anything.` },
@@ -58,7 +56,6 @@ export const workerText: Record<Language, Text> = {
   },
   fr: {
     name: "Français",
-    locale: "fr-FR",
     states: {
       held: { title: "Votre argent vous attend", body: () => "Nous n'avons pas pu verser l'argent dans votre portefeuille. Il est gardé pour vous. Demandez à l'organisation qui vous a inscrit." },
       onTheWay: { title: "Votre argent arrive", body: ({ money }) => `Vous allez bientôt recevoir ${money} dans votre portefeuille. Vous n'avez rien à faire.` },
@@ -76,5 +73,25 @@ export const workerText: Record<Language, Text> = {
     proofWait: "Recherche de votre paiement…",
     proofMissing: "La preuve ne s'affiche pas pour le moment. Votre paiement n'est pas touché.",
     test: "Ceci est un test. Cet argent n'a pas de valeur.",
+  },
+  ha: {
+    name: "Hausa",
+    states: {
+      held: { title: "Kuɗinku suna jiran ku", body: () => "Ba mu iya saka kuɗin a walat ɗinku ba. An ajiye muku su. Don Allah ku tambayi ƙungiyar da ta yi muku rajista." },
+      onTheWay: { title: "Kuɗinku suna kan hanya", body: ({ money }) => `Za ku samu ${money} a walat ɗinku nan ba da daɗewa ba. Ba sai kun yi komai ba.` },
+      past: { title: "Ranakun zafi sun wuce", body: ({ money, place }) => `An biya ku ${money}. Idan hasashen yanayi ya sake nuna kwana uku na zafi fiye da yadda aka saba ${place}, za a sake biyan ku muddin akwai kuɗi a asusun.` },
+      ready: { title: "Kuna cikin jerin", body: ({ money, place }) => `Babu biyan kuɗi a yau. Idan hasashen yanayi ya nuna kwana uku na zafi fiye da yadda aka saba ${place}, za ku samu ${money} a walat ɗinku. Ba sai kun yi komai ba.` },
+      notStarted: { title: "Asusun bai fara aiki ba", body: () => "Kuna cikin jerin, amma har yanzu babu kuɗi a asusun." },
+      ended: { title: "Asusun ya ƙare", body: () => "Ba za a sake biyan kuɗi daga gare shi ba." },
+    },
+    stayHome: "Ku zauna a gida",
+    today: "Yau",
+    listen: "Ku saurari saƙon",
+    stop: "Dakatar",
+    proof: "Ku duba shaidar biya",
+    proofBody: "An rubuta biyan kuɗinku a bayanan da kowa zai iya gani, kuma babu mai iya sauya su. Kowa zai iya tabbatarwa da wannan lambar:",
+    proofWait: "Ana neman shaidar biyan kuɗinku…",
+    proofMissing: "Ba mu iya nuna shaidar ba a yanzu. Wannan bai shafi kuɗin da aka biya ku ba.",
+    test: "Wannan gwaji ne. Kuɗin ba su da wata daraja.",
   },
 };
