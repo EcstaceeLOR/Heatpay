@@ -1,6 +1,9 @@
-"""Observed daily maximum (ERA5 via Open-Meteo): reuses truth.json, downloads only the added cities."""
-import concurrent.futures as cf, json, time, urllib.request
-cities, out = json.load(open("cities_season.json")), json.load(open("truth.json"))
+"""Observed daily maximum (ERA5 via Open-Meteo). Usage: python truth_season.py [season|fresh]
+
+season: the first ten cities, reusing truth.json. fresh: cities added later, to test the fixed rule on new data."""
+import concurrent.futures as cf, json, sys, time, urllib.request
+SET = sys.argv[1] if len(sys.argv) > 1 else "season"
+cities, out = json.load(open(f"cities_{SET}.json")), json.load(open("truth.json")) if SET == "season" else {}
 def get(n):
     la, lo = cities[n]
     u = f"https://archive-api.open-meteo.com/v1/archive?latitude={la}&longitude={lo}&start_date=2016-01-01&end_date=2026-12-18&daily=temperature_2m_max&models=era5&timezone=UTC&elevation=nan&cell_selection=nearest"
@@ -13,5 +16,5 @@ def get(n):
     raise RuntimeError(f"{n}: {err}")
 with cf.ThreadPoolExecutor(2) as ex:
     out.update(ex.map(get, [c for c in cities if c not in out]))
-json.dump(out, open("truth_season.json", "w"))
+json.dump(out, open(f"truth_{SET}.json", "w"))
 print({c: len(v) for c, v in out.items()})

@@ -5,20 +5,21 @@ every 3-day window starting 2-12 days ahead contains day 4, 7, 10 or 13, so thos
 and neighbours only where they are above the threshold. Unread days are stored as null.
 City/run pairs whose 10-year record for that time of year is below 34C are skipped ("cool").
 Runs already in fc/ are not downloaded again. Resumable.
-Usage: python fetch_season.py [first last [budget_seconds]]
+Usage: python fetch_season.py [first last [budget_seconds [season|fresh]]]
 """
 import concurrent.futures as cf, datetime as d, glob, http.client, json, os, struct, sys, threading, time, urllib.parse, urllib.request
 from rule import thresholds
 
-arg = sys.argv[1:] + ["2026-06-17", "2026-12-04", "5400"][len(sys.argv) - 1:]
+arg = sys.argv[1:] + ["2026-06-17", "2026-12-04", "5400", "season"][len(sys.argv) - 1:]
+SET = arg[3]
 REPO, ROW, SIZE, OFF = "orpheus-zeus/Zeus-API-forecasts", 1440 * 4, 1499246731, int(open("off.txt").read())
 STEP, BUDGET, START, local = 721 * ROW, float(arg[2]), time.time(), threading.local()
-CITIES = json.load(open("cities_season.json"))
+CITIES = json.load(open(f"cities_{SET}.json"))
 RUNS = {x["path"].split("/")[1] for x in json.load(open("runs.json"))}
-TRUTH = json.load(open("truth_season.json"))
+TRUTH = json.load(open(f"truth_{SET}.json"))
 TH, REC = thresholds(TRUTH)
 SAHEL = ["Kano", "Maiduguri", "Niamey", "Ouagadougou", "Sokoto"]
-BANDS = [SAHEL] + [[c] for c in CITIES if c not in SAHEL]
+BANDS = [[c for c in SAHEL if c in CITIES]] + [[c] for c in CITIES if c not in SAHEL]
 DONE = {}
 for f in glob.glob("fc/*.json"):
     DONE.setdefault(f[-15:-5], set()).update(json.load(open(f)))
@@ -57,7 +58,7 @@ def band(url, cs, day0, pool):
     return out
 
 def one(run, pool):
-    fn = f"fc_season/{run}.json"
+    fn = f"fc_{SET}/{run}.json"
     if os.path.exists(fn): return "have"
     if run not in RUNS: return "norun"
     if time.time() - START > BUDGET: return "budget"
@@ -83,7 +84,7 @@ def safe(run, pool):
     print(round(time.time() - START), run, s, flush=True); return s
 
 if __name__ == "__main__":
-    os.makedirs("fc_season", exist_ok=True)
+    os.makedirs(f"fc_{SET}", exist_ok=True)
     a, b = map(d.date.fromisoformat, arg[:2])
     runs = [(a + d.timedelta(i)).strftime("%Y%m%d") + "00" for i in range((b - a).days + 1)]
     with cf.ThreadPoolExecutor(24) as pool, cf.ThreadPoolExecutor(4) as outer:
