@@ -45,6 +45,7 @@ jobs:
       - run: python3 export_limits.py
       - run: python3 export_fixture.py
       - run: python3 export_results.py
+      - run: python3 export_replay.py
       - run: git diff --exit-code
 
   web:

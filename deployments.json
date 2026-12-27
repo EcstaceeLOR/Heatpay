@@ -11,6 +11,12 @@
       "block": 8751889,
       "transaction": "0xb3d5a4c7df0ee915cc3d96c8b28c6243a19bb088a6758fa6aa8e26b5544d52f8",
       "forecaster": "0xAf424AF0D2fd276dD9C52C46bd3aBA2779bCa847"
+    },
+    "ReplayHeatPay": {
+      "address": "0x1c4b0dadc6fc1f0c9b207c295ef1cd24bcbbba02",
+      "block": 8754921,
+      "transaction": "0x0ff0bedcb5c069828a6d92b34caecaa5aae7caf62a041b6cf2ea9cc448c420e3",
+      "forecaster": "0xee9ed5812c3e9a3a34d6d584c770510aaf3368b4"
     }
   }
 }

@@ -29,6 +29,8 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 
 The app's results page is made from these results: `python export_results.py` writes them to `web/src/data/results.json`.
 
+`python export_replay.py` does the same for the replay of the Tunis heatwave.
+
 The contract is tested against them too: `python export_fixture.py` writes every forecast to `contracts/test/fixtures/season.json`, and `contracts/test/Season.t.sol` checks that the contract pays on exactly the same days, false alarms included.
 
 ## Read these limits first
@@ -43,5 +45,5 @@ The contract is tested against them too: `python export_fixture.py` writes every
 
 ## Data credits
 
-- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, the contract test fixture, and `web/src/data/results.json`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
+- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, the contract test fixture, `web/src/data/results.json`, and `web/src/data/replay.json`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
 - Observed temperatures (`truth*.json`): ERA5 (Copernicus Climate Change Service) via [Open-Meteo](https://open-meteo.com/), CC BY 4.0.

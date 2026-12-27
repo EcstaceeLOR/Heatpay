@@ -1,0 +1,14 @@
+{"town":"tunis","paidOn":20686,"firstPaidDay":20690,"began":20688,"ended":20694,"forecasts":[
+{"day":20685,"file":"heatwave-test/fc_season/2026082000.json","highs":[3435,3585,3635,3635,3860,3835]},
+{"day":20686,"file":"heatwave-test/fc_season/2026082100.json","highs":[3560,3560,3685,3785,3785,3710]}],"days":[
+{"day":20685,"real":3590,"limit":3680},
+{"day":20686,"real":3550,"limit":3680},
+{"day":20687,"real":3450,"limit":3680},
+{"day":20688,"real":3760,"limit":3670},
+{"day":20689,"real":3720,"limit":3670},
+{"day":20690,"real":3910,"limit":3650},
+{"day":20691,"real":4190,"limit":3630},
+{"day":20692,"real":4140,"limit":3620},
+{"day":20693,"real":3970,"limit":3590},
+{"day":20694,"real":3730,"limit":3570},
+{"day":20695,"real":3470,"limit":3560}]}
