@@ -1,6 +1,7 @@
 import { createPublicClient, createWalletClient, http, parseEventLogs, type Hex, type TransactionReceipt } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bittensorTestnet as chain, heatPayAddress, testDollarAddress } from "./chain.ts";
+import { PlainError } from "./explainError.ts";
 import { GAS_PRICE, gasToOpenFund } from "./gas.ts";
 import { heatPayAbi, testDollarAbi } from "./heatpay.ts";
 import type { FundChain } from "./openFund.ts";
@@ -17,7 +18,7 @@ export function connectOrganisation(key: Hex): FundChain {
 
   async function confirm(sent: Promise<Hex>): Promise<TransactionReceipt> {
     const receipt = await reader.waitForTransactionReceipt({ hash: await sent, timeout: 120_000 });
-    if (receipt.status !== "success") throw new Error("The network refused this step.");
+    if (receipt.status !== "success") throw new PlainError("The network refused this step.");
     return receipt;
   }
   const options = { account, gasPrice: GAS_PRICE } as const;
@@ -27,7 +28,7 @@ export function connectOrganisation(key: Hex): FundChain {
     async ensureGas(workers, days) {
       if ((await reader.getBalance({ address: account.address })) >= gasToOpenFund(workers, days) * GAS_PRICE) return;
       const response = await fetch("/api/gas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: account.address, workers, days }) });
-      if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "We could not prepare the wallet.");
+      if (!response.ok) throw new PlainError(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "We could not prepare the wallet.");
     },
     testDollars: () => reader.readContract({ ...dollar, functionName: "balanceOf", args: [account.address] }),
     allowance: () => reader.readContract({ ...dollar, functionName: "allowance", args: [account.address, heatPayAddress] }),
@@ -42,7 +43,7 @@ export function connectOrganisation(key: Hex): FundChain {
     async createFund(city, startDay, endDay, amount, limits) {
       const receipt = await confirm(wallet.writeContract({ ...heatPay, ...options, functionName: "createFund", args: [city, startDay, endDay, amount, limits] }));
       const [created] = parseEventLogs({ abi: heatPayAbi, eventName: "FundCreated", logs: receipt.logs });
-      if (!created) throw new Error("The network did not say which fund it made.");
+      if (!created) throw new PlainError("The network did not say which fund it made.");
       return Number(created.args.fundId);
     },
     async addWorkers(id, workers) {

@@ -5,6 +5,7 @@ import { useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { connectOrganisation } from "@/lib/browserChain";
 import { heatPayAddress, testDollarAddress } from "@/lib/chain";
 import { cityIds, countries, getCity, heatLimits, type CityId } from "@/lib/cities";
+import { explainError } from "@/lib/explainError";
 import { longDate } from "@/lib/fundView";
 import { depositFor, openFund, openSteps, type StepId } from "@/lib/openFund";
 import { getSavedFund, onSavedFund, organisationKey, saveFund, type SavedFund } from "@/lib/savedFund";
@@ -53,8 +54,8 @@ function Form({ today }: { today: number }) {
     try {
       organisationKey();
       saveFund({ city, days, dollars, times, workers, fundId: null, locked: false });
-    } catch {
-      setProblem("This browser does not allow saving, so the fund could be lost. Try a normal window, not a private one.");
+    } catch (error) {
+      setProblem(explainError(error));
     }
   };
 
@@ -140,10 +141,20 @@ function Stepper({ label, value, step, min, max, note, onChange }: StepperProps)
   );
 }
 
+const onConnection = (changed: () => void) => {
+  window.addEventListener("online", changed);
+  window.addEventListener("offline", changed);
+  return () => {
+    window.removeEventListener("online", changed);
+    window.removeEventListener("offline", changed);
+  };
+};
+
 function Opening({ saved }: { saved: SavedFund }) {
   const [step, setStep] = useState<StepId | null>(null);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState("");
+  const online = useSyncExternalStore(onConnection, () => navigator.onLine, () => true);
   const { name } = getCity(saved.city);
   if (saved.locked && saved.fundId !== null) return <Locked saved={saved} fundId={saved.fundId} />;
 
@@ -159,8 +170,8 @@ function Opening({ saved }: { saved: SavedFund }) {
       });
       saveFund({ ...saved, fundId, locked: true });
     } catch (error) {
-      const reason = error as { shortMessage?: string; message?: string };
-      setProblem(reason.shortMessage ?? reason.message ?? "Something went wrong.");
+      console.warn(error);
+      setProblem(explainError(error));
       setRunning(false);
     }
   };
@@ -170,11 +181,12 @@ function Opening({ saved }: { saved: SavedFund }) {
       <div>
         <h1>{running ? `Locking your ${name} fund` : problem ? "It stopped before the end" : `Ready to lock your ${name} fund`}</h1>
         <p>{number(Number(depositFor(plan) / 1_000_000n))} test dollars for {plural(saved.workers.length, "worker")}, {plural(saved.times, "heatwave")}, {number(saved.days)} days.</p>
-        <p>{running ? "This takes about a minute. If the page closes, open it again and it carries on." : problem ? "Nothing is lost. It carries on from the same step." : "We give you the test dollars and pay the network's fees."}</p>
+        {!online && <p className={styles.problem} role="status">You are offline. Waiting for your internet connection.</p>}
+        <p>{running ? "This takes one to two minutes. If the page closes, open it again and it carries on." : problem ? "Nothing is lost. It carries on from the same step." : "We give you the test dollars and pay the network's fees."}</p>
         {problem && <p className={styles.problem} role="alert">{problem}</p>}
         {!running && (
           <div className={styles.tools}>
-            <button className={styles.main} onClick={run}>{problem || saved.fundId !== null ? "Carry on" : "Start"}</button>
+            <button className={styles.main} disabled={!online} onClick={run}>{problem || saved.fundId !== null ? "Carry on" : "Start"}</button>
             <button onClick={() => saveFund(null)}>Go back and start again</button>
           </div>
         )}
@@ -196,7 +208,7 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
   return (
     <section className={`${styles.opening} ${styles.locked}`}>
       <div>
-        <h1>It is locked. Fund {fundId} is watching {name}.</h1>
+        <h1>It is locked. Fund&nbsp;{fundId} is watching {name}.</h1>
         <p>You do not need to do anything else. If unusual heat is forecast, {plural(saved.workers.length, "worker")} will be paid.</p>
         <div className={styles.tools}><Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link></div>
       </div>

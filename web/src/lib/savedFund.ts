@@ -1,6 +1,7 @@
 import type { Hex } from "viem";
 import { generatePrivateKey } from "viem/accounts";
 import type { CityId } from "./cities.ts";
+import { PlainError } from "./explainError.ts";
 import type { Worker } from "./workerList.ts";
 
 /**
@@ -20,6 +21,7 @@ export type SavedFund = {
 
 const FUND = "heatpay:fund";
 const KEY = "heatpay:organisation-key";
+const NOT_SAVED = "This browser does not allow saving, so the fund could be lost. Try a normal window, not a private one.";
 const listeners = new Set<() => void>();
 let last: { raw: string | null; value: SavedFund | null } = { raw: null, value: null };
 
@@ -54,7 +56,11 @@ export function organisationKey(): Hex {
   const known = localStorage.getItem(KEY);
   if (known) return known as Hex;
   const key = generatePrivateKey();
-  localStorage.setItem(KEY, key);
-  if (localStorage.getItem(KEY) !== key) throw new Error("This browser does not allow saving, so the fund could be lost. Try a normal window.");
+  try {
+    localStorage.setItem(KEY, key);
+  } catch {
+    throw new PlainError(NOT_SAVED);
+  }
+  if (localStorage.getItem(KEY) !== key) throw new PlainError(NOT_SAVED);
   return key;
 }
