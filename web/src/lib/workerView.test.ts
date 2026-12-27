@@ -4,7 +4,7 @@ import { findWorker, viewWorker } from "./workerView";
 
 const TODAY = 20_815;
 const fund: FundReading = {
-  id: 2, cityId: "beitbridge", cityName: "Beitbridge", today: TODAY, status: "active", startDay: TODAY - 20, endDay: TODAY + 20,
+  id: 2, organisation: "0x000000000000000000000000000000000000a11c", cityId: "beitbridge", cityName: "Beitbridge", today: TODAY, status: "active", startDay: TODAY - 20, endDay: TODAY + 20,
   amountPerWorker: 10n, balance: 0n, workers: 20, limits: [], forecast: null, spellToPay: null, payouts: [],
 };
 const payout = (workersDone: number, spellStart = TODAY + 2, number = 1) => ({ number, spellStart, workersDone, owed: 200n });

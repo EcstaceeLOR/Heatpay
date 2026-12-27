@@ -1,5 +1,5 @@
-import type { Hex } from "viem";
-import { generatePrivateKey } from "viem/accounts";
+import type { Address, Hex } from "viem";
+import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import type { CityId } from "./cities.ts";
 import { PlainError } from "./explainError.ts";
 import type { Worker } from "./workerList.ts";
@@ -51,10 +51,32 @@ export function onSavedFund(listener: () => void): () => void {
   };
 }
 
+/** The key this browser already has, if any. */
+export function knownKey(): Hex | null {
+  try {
+    return localStorage.getItem(KEY) as Hex | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Find the key in a saved key file. */
+export function findKey(text: string): Hex | null {
+  return (/\b0x[0-9a-f]{64}\b/i.exec(text)?.[0] ?? null) as Hex | null;
+}
+
+export function keyOpens(key: Hex, organisation: Address): boolean {
+  try {
+    return privateKeyToAddress(key).toLowerCase() === organisation.toLowerCase();
+  } catch {
+    return false; // not a possible key
+  }
+}
+
 /** The organisation's wallet key, made on first use. Fails if the browser will not keep it. */
 export function organisationKey(): Hex {
-  const known = localStorage.getItem(KEY);
-  if (known) return known as Hex;
+  const known = knownKey();
+  if (known) return known;
   const key = generatePrivateKey();
   try {
     localStorage.setItem(KEY, key);

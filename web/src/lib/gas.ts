@@ -9,6 +9,9 @@ export function gasToOpenFund(workers: number, days: number): bigint {
   return 450_000n + 26_000n * BigInt(workers) + 2_500n * BigInt(days);
 }
 
+/** Enough gas to take back a fund's unused money, about twice what it uses. */
+export const GAS_TO_REFUND = 120_000n;
+
 /** Allow `max` goes for each key in any `window` milliseconds. */
 export function rateLimit(max: number, window: number): (key: string) => boolean {
   const goes = new Map<string, number[]>();

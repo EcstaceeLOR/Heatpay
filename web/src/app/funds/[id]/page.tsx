@@ -9,6 +9,7 @@ import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, town
 import { readFund, readProof } from "@/lib/readFund";
 import { AutoRefresh } from "@/app/AutoRefresh";
 import styles from "./fund.module.css";
+import { TakeBack } from "./TakeBack";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -54,12 +55,14 @@ export default async function FundPage(props: Props) {
         <p><strong>{dollars(fund.amountPerWorker)}</strong> for each of {fund.workers} workers, each heatwave</p>
       </section>
 
+      {fund.status === "active" && fund.today > fund.endDay && <TakeBack fundId={fund.id} organisation={fund.organisation} left={dollars(view.left)} />}
+
       <section className={styles.details}>
         <div>
           <h2>What counts as unusual heat</h2>
           <p>The dashed line is the limit for this town on that date. It is never below 35°C. Three days in a row above it, starting 2 to 5 days after the forecast, release the money.</p>
           <p>This covers <strong>unusual</strong> heat, not all dangerous heat. A normal hot day can still harm people.</p>
-          <p>The fund runs from {longDate(fund.startDay)} to {longDate(fund.endDay)}.</p>
+          <p>The fund runs from {longDate(fund.startDay)} to {longDate(fund.endDay)}. After that, the organisation can take back unused money on this page.</p>
         </div>
         <div>
           <h2>Official warnings and news</h2>
@@ -101,7 +104,7 @@ function explain(fund: FundReading, { state }: FundView): string {
     case "short": return "The rule is met, but there is not enough money to pay every worker. The organisation needs to add more.";
     case "paying": return "Payments go out in groups. This page updates by itself.";
     case "paid": return "The money went to every worker's own wallet.";
-    case "ended": return "No more payments will be made. The organisation can take back what is left.";
+    case "ended": return fund.balance > 0n ? "No more payments will be made. The organisation can take back what is left." : "No more payments will be made, and no money is left in it.";
     case "waiting": return source;
     case "calm": return forecast?.day === today ? "Today's forecast is in, and no payment is due." : source;
   }

@@ -1,7 +1,7 @@
 import type { Address } from "viem";
 import { describe, expect, it, vi } from "vitest";
 import { cityKey } from "./cities";
-import { openFund, openSteps, withTimeLimit, type FundChain, type FundPlan } from "./openFund";
+import { openFund, openSteps, takeBack, withTimeLimit, type FundChain, type FundPlan } from "./openFund";
 
 const TODAY = 20_815;
 const wallet = (n: number) => `0x${n.toString(16).padStart(40, "0")}` as Address;
@@ -28,6 +28,13 @@ function setup(fail?: { at: keyof FundChain; after: boolean }) {
       state.dollars -= deposit;
       state.allowance -= deposit;
       state.funds[id - 1]!.locked = deposit;
+    },
+    unusedMoney: async (id) => state.funds[id - 1]!.locked,
+    ensureRefundGas: async () => {},
+    refund: async (id) => {
+      if (!state.funds[id - 1]!.locked) throw new Error("refused");
+      state.dollars += state.funds[id - 1]!.locked;
+      state.funds[id - 1]!.locked = 0n;
     },
   } satisfies FundChain).map(([name, call]) => [name, vi.fn(async (...args: never[]) => {
     const breaks = broken?.at === name ? broken : undefined;
@@ -95,5 +102,21 @@ describe("openFund", () => {
     await expect(open()).rejects.toThrow("connection lost");
     expect(await open()).toBe(2);
     expect(state.funds.map(({ locked }) => locked)).toEqual([0n, DEPOSIT]);
+  });
+});
+
+describe("takeBack", () => {
+  it("returns what is left to the organisation", async () => {
+    const { state, chain, open } = setup();
+    await takeBack(await open(), chain);
+    expect(state).toMatchObject({ dollars: DEPOSIT, funds: [{ locked: 0n }] });
+  });
+
+  it.each([true, false])("can be pressed again after a lost connection (money already sent: %s)", async (after) => {
+    const { state, chain, open } = setup({ at: "refund", after });
+    const id = await open();
+    await expect(takeBack(id, chain)).rejects.toThrow("connection lost");
+    await takeBack(id, chain);
+    expect(state.dollars).toBe(DEPOSIT);
   });
 });

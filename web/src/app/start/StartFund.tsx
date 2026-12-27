@@ -204,7 +204,7 @@ function Opening({ saved }: { saved: SavedFund }) {
 
 function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
   const { name } = getCity(saved.city);
-  const saveKey = () => download(`heatpay-fund-${fundId}-key.txt`, `HeatPay fund ${fundId}, ${name}\n\nKeep this file private. Whoever has it can take back the fund's unused money after its last day.\n\nWallet key: ${organisationKey()}\n`, "text/plain");
+  const saveKey = () => download(`heatpay-fund-${fundId}-key.txt`, `HeatPay fund ${fundId}, ${name}\n\nKeep this file private. Whoever has it can take the fund's unused money after its last day.\n\nTo take back unused money, open ${location.origin}/funds/${fundId} after the last day and choose this file.\n\nWallet key: ${organisationKey()}\n`, "text/plain");
   return (
     <section className={`${styles.opening} ${styles.locked}`}>
       <div>
@@ -216,7 +216,7 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
         <h2>Save these two files now</h2>
         <p><strong>The workers&apos; links.</strong> Each worker has their own page with their message and payment. Send each person only their own link.</p>
         <button onClick={() => download(`heatpay-fund-${fundId}-links.csv`, linksFile(saved.workers, fundId, location.origin), "text/csv")}>Save the links</button>
-        <p><strong>The fund&apos;s key.</strong> It is the only way to take back unused money if this browser is cleared. Keep it private.</p>
+        <p><strong>The fund&apos;s key.</strong> After the last day, your fund&apos;s page has a button to take back unused money. It works in this browser, or with this file if the browser is cleared. Keep it private.</p>
         <button onClick={saveKey}>Save the key</button>
         <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
       </div>
