@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./replay.module.css";
 
 export type Column = {
@@ -25,6 +25,8 @@ export type Moment = {
 };
 
 type Props = {
+  /** Says that this is a replay, and stays in the picture while it plays. */
+  label: string;
   columns: Column[];
   horizon: number;
   /** The run, in order, then the ending that shows what really happened. */
@@ -38,9 +40,10 @@ type Props = {
 const LAST_MOMENT = 6;
 
 /** The heatwave as a horizon. It opens finished; the button plays the recorded run at its true speed. */
-export function Player({ columns, horizon, moments, ending, paidFor, heatwave }: Props) {
+export function Player({ label, columns, horizon, moments, ending, paidFor, heatwave }: Props) {
   /** Seconds into the run, or null when it is not playing. */
   const [clock, setClock] = useState<number | null>(null);
+  const player = useRef<HTMLDivElement>(null);
   const playing = clock !== null;
   const length = moments.at(-1)!.at;
 
@@ -54,12 +57,19 @@ export function Player({ columns, horizon, moments, ending, paidFor, heatwave }:
     return () => clearInterval(timer);
   }, [playing, length]);
 
+  function play() {
+    setClock(0);
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    player.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+  }
+
   const now = playing ? moments.findLast(({ at }) => at <= clock)! : ending;
   const at = (height: number) => ({ "--at": `${height}%` }) as CSSProperties;
   const across = ({ from, to }: { from: number; to: number }) => ({ gridColumn: `${from + 1} / ${to + 2}` });
 
   return (
-    <div className={styles.player} style={{ "--days": columns.length } as CSSProperties}>
+    <div className={styles.player} ref={player} style={{ "--days": columns.length } as CSSProperties}>
+      <strong className={styles.label}>{label}</strong>
       <ol className={styles.sky} style={at(horizon)} aria-hidden="true">
         {columns.map(({ day, real, hot, forecasts }) => {
           const ring = now.forecast === null ? null : forecasts[now.forecast];
@@ -85,7 +95,7 @@ export function Player({ columns, horizon, moments, ending, paidFor, heatwave }:
           <p>{now.text}</p>
         </div>
         <div className={styles.controls}>
-          <button type="button" onClick={() => setClock(playing ? null : 0)}>{playing ? "Skip to the end" : `Play the ${length} seconds`}</button>
+          <button type="button" onClick={playing ? () => setClock(null) : play}>{playing ? "Skip to the end" : `Play the ${length} seconds`}</button>
           <p>{playing ? <><strong>{Math.min(clock, length)}</strong> of {length} seconds</> : "At the speed it really ran"}</p>
         </div>
       </div>

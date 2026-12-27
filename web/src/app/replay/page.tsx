@@ -13,7 +13,7 @@ const notice = began - paidOn;
 const missed = firstPaidDay - began;
 
 const range = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
-const between = (first: number, last: number) => range.formatRange(first * 86_400_000, last * 86_400_000).replace(" – ", " to ").replace("–", " to ");
+const between = (first: number, last: number) => range.formatRange(first * 86_400_000, last * 86_400_000).replace(/\s*–\s*/, " to ");
 const on = (day: number) => range.format(day * 86_400_000);
 const paidOut = dollars(BigInt(run.amount * run.workers));
 
@@ -61,14 +61,15 @@ export default function ReplayPage() {
     <main className={styles.page}>
       <header className={styles.top}>
         <Link className={styles.brand} href="/">HeatPay</Link>
-        <strong className={styles.past}>Replay of a past event</strong>
+        <span>Replay of a past event</span>
       </header>
       <div className={styles.head}>
         <h1>In {town}, the money would have arrived {notice} days before the heat</h1>
-        <p>This happened in August 2026 and is not happening now. The forecasts are the real ones Zeus made then. The payments are real transactions on a test network, but the workers are made up and the money has no value.</p>
+        <p>This heatwave was in August 2026. It is not happening now. The forecasts are the real ones Zeus made then. The payments are real transactions on a test network, but the workers are made up and the money has no value.</p>
       </div>
 
       <Player
+        label="Replay: August 2026"
         columns={columns}
         horizon={heightOf(0)}
         moments={moments}
@@ -83,7 +84,8 @@ export default function ReplayPage() {
         heatwave={{ from: began - days[0]!.day, to: ended - days[0]!.day, label: "The real heatwave" }}
       />
       <ul className={styles.key}>
-        <li><i className={styles.sun} data-up="true" data-shown="true" />Really was above the town&apos;s limit</li>
+        <li><i className={styles.line} />The town&apos;s heat limit</li>
+        <li><i className={styles.sun} data-up="true" data-shown="true" />Really was above it</li>
         <li><i className={styles.sun} data-shown="true" />Was not above it</li>
         <li><i className={styles.ring} data-shown="true" />What the forecast said</li>
         <li><svg className={styles.house} data-shown="true" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 14 L16 3 L29 14 V29 H3 Z" /></svg>Workers paid</li>
@@ -93,7 +95,7 @@ export default function ReplayPage() {
         <h2>What this does not prove</h2>
         <div>
           <p><strong>We chose this heatwave because the rule caught it.</strong> In the full test it was right {right.length} times out of {results.main.payouts.length}, and it missed {never.length} heatwaves. <Link href="/results">See every result</Link>.</p>
-          <p><strong>The calendar was set by hand.</strong> A replay needs a past date, so it runs on its own contract. On the contract that holds real funds, the date comes from the network and nobody can change it.</p>
+          <p><strong>The calendar was set by hand.</strong> A replay needs a past date, so it runs on its own contract. On the main contract, the date comes from the network and nobody can change it.</p>
         </div>
       </section>
 
@@ -133,7 +135,7 @@ export default function ReplayPage() {
 
       <footer className={styles.foot}>
         <p><a href="https://www.zeussubnet.com/">Powered by Zeus</a>. Forecasts: <a href="https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts">Zeus API forecasts archive</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Real temperatures: ERA5 from the Copernicus Climate Change Service, through <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-        <p className={styles.hash}>Replay contract {run.contract}, fund {run.fund}</p>
+        <p className={styles.hash}>Fund {run.fund} on the replay contract {run.contract}</p>
       </footer>
     </main>
   );
