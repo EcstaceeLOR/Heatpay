@@ -1,3 +1,4 @@
+import { formatEther } from "viem";
 import { cityIds, cityKey, type CityId } from "./cities.ts";
 import { isoDay } from "./days.ts";
 import type { HeatPayChain } from "./heatpay.ts";
@@ -5,6 +6,11 @@ import type { Forecast } from "./zeus.ts";
 
 /** Zeus allows 5 requests a minute. */
 const PAUSE_BETWEEN_CITIES = 13_000;
+
+/** The most gas each step has needed in the contract tests, rounded up. */
+const GAS = { submit: 110_000n, trigger: 130_000n, worker: 80_000n };
+/** Warn while the wallet can still send this many days of forecasts, on top of one payout for every fund. */
+const SPARE_DAYS = 3n;
 
 export type DailyJob = {
   chain: HeatPayChain;
@@ -71,6 +77,13 @@ export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = fal
       if (!dryRun) log(`fund ${fund.id}: triggered ${await chain.trigger(fund.id)}`);
     });
   }
+  await attempt("network fees", async () => {
+    const { balance, gasPrice } = await chain.fees();
+    const payouts = running.reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
+    const needed = gasPrice * (payouts + GAS.submit * SPARE_DAYS * BigInt(cities.length));
+    log(`network fees: the forecast wallet has ${formatEther(balance)} test TAO, and should keep at least ${formatEther(needed)}`);
+    if (balance < needed) throw new Error("the forecast wallet is running low. Send it some test TAO.");
+  });
   if (dryRun) return problems;
 
   // Every payout ever triggered, so one interrupted on an earlier day is finished too.

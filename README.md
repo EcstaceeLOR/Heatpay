@@ -53,7 +53,16 @@ npm run daily -- --dry-run   # look only, send nothing
 npm run daily                # submit today's forecast and pay every fund that meets the rule
 ```
 
-Run it once a day between about 01:30 and 07:30 UTC, while Zeus still offers the 00 UTC forecast our rule was tested on. It needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
+GitHub runs it every morning ([daily.yml](.github/workflows/daily.yml)), between about 01:30 and 07:30 UTC, while Zeus still offers the 00 UTC forecast our rule was tested on. There are five tries, because GitHub can start late or skip one. The first three fail quietly. If something is still wrong at the fourth (05:11 UTC), GitHub sends an email while there is time to run it by hand. It also does so when the forecast wallet is running low on network fees.
+
+It needs two repository secrets, `ZEUS_API_KEY` and `FORECASTER_PRIVATE_KEY`. Zeus's exact replies are saved with each run, locked so that only the holder of `.local/forecast-lock.key` can read them. To open one:
+
+```
+gh run download <run id>
+openssl cms -decrypt -binary -inform DER -inkey .local/forecast-lock.key -in forecasts-*/forecasts.locked | tar -xz -C .local
+```
+
+To run it by hand instead, it needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
 
 `npm run demo-fund -- beitbridge` creates a test fund with 20 made-up workers.
 

@@ -56,6 +56,8 @@ export type HeatPayChain = {
   submitForecast(city: Hex, day: number, highs: SixHighs, fullHash: Hex): Promise<Hex>;
   trigger(fundId: bigint): Promise<Hex>;
   payWorkers(fundId: bigint, payout: number): Promise<Hex>;
+  /** What the sending wallet holds, and the price of one unit of gas, both in the smallest unit. */
+  fees(): Promise<{ balance: bigint; gasPrice: bigint }>;
 };
 
 /** Connect to a HeatPay contract. `account` pays for the transactions. */
@@ -88,6 +90,10 @@ export function connectHeatPay(address: Address, rpcUrl: string, account: Accoun
     latestForecastDay: async (city) => (await reader.readContract({ ...contract, functionName: "getLatestForecast", args: [city] })).day,
     spellToPay: async (id) => Number(await reader.readContract({ ...contract, functionName: "spellToPay", args: [id] })),
     workersDone: async (id, n) => BigInt((await reader.readContract({ ...contract, functionName: "getPayout", args: [id, BigInt(n)] })).workersDone),
+    async fees() {
+      const [balance, gasPrice] = await Promise.all([reader.getBalance({ address: account.address }), reader.getGasPrice()]);
+      return { balance, gasPrice };
+    },
     async submitForecast(city, day, highs, fullHash) {
       const { request } = await reader.simulateContract({ ...contract, account, functionName: "submitForecast", args: [city, day, highs, fullHash] });
       return confirm(await wallet.writeContract(request));
