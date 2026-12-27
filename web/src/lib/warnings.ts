@@ -1,3 +1,4 @@
+import { askChutes } from "./chutes.ts";
 import type { CityId } from "./cities.ts";
 import { isoDay } from "./days.ts";
 
@@ -33,8 +34,6 @@ type Tools = { desearchKey: string; chutesKey: string; fetch?: typeof fetch };
 type Source = { url: string; site: string; official: boolean; published: string | null; text: string };
 
 const SEARCH_URL = "https://api.desearch.ai/search";
-const CHAT_URL = "https://llm.chutes.ai/v1/chat/completions";
-const MODEL = "google/gemma-4-31B-turbo-TEE";
 const USER_AGENT = "HeatPay/0.1";
 /** How far back to look. Older pages are about other weather. */
 const SEARCH_DAYS = 7;
@@ -149,15 +148,11 @@ Copy one short quote, 20 to 200 characters, exactly as written in the page, that
 Reply only with a JSON array: [{"page":1,"answer":"heat","from":"2026-01-30","to":"2026-02-01","quote":"..."}]`;
   const pages = sources.map(({ text, published }, i) => `<page number="${i + 1}" published="${published ?? "unknown"}">\n${text}\n</page>`).join("\n");
 
-  const response = await get(CHAT_URL, {
-    method: "POST",
-    signal: AbortSignal.timeout(60_000),
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: MODEL, temperature: 0, max_tokens: 2_000, messages: [{ role: "system", content: instructions }, { role: "user", content: pages }] }),
-  });
-  if (!response.ok) throw new Error(`Chutes answered ${response.status}.`);
-  const reply = (await response.json()) as { choices?: { message?: { content?: string } }[] };
-  const list = /\[[\s\S]*\]/.exec(reply.choices?.[0]?.message?.content ?? "")?.[0];
+  const reply = await askChutes(
+    [{ role: "system", content: instructions }, { role: "user", content: pages }],
+    { key, maxTokens: 2_000, fetch: get },
+  );
+  const list = /\[[\s\S]*\]/.exec(reply)?.[0];
   if (!list) throw new Error("Chutes sent a reply we could not read.");
 
   const used = new Set<number>();
