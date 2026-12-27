@@ -4,7 +4,9 @@
 
 An NGO or cooperative locks money in a fund, sets a heat rule for a city and adds its workers. When the forecast meets the rule, a smart contract pays every worker, days before the heat.
 
-Working so far: the [forecast test](heatwave-test/README.md), and the contracts, live on Bittensor's EVM test network. The rest is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
+**See it live: [heatpay-one.vercel.app](https://heatpay-one.vercel.app)**. It runs on Bittensor's EVM test network, with test money only. Start with the [replay of a real heatwave](https://heatpay-one.vercel.app/replay) or [how often the rule was right](https://heatpay-one.vercel.app/results).
+
+What is still to do is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
 
 ## Set up
 
@@ -83,9 +85,11 @@ This is for the test network only. Real money would need a proper wallet for the
 
 ## Putting it online
 
-The site runs on [Vercel](https://vercel.com), with `web` as its root directory. It needs `GAS_PRIVATE_KEY`, `DESEARCH_API_KEY` and `CHUTES_API_KEY` in the project's settings, for Production only. Never give it the forecaster's or the deployer's key: the site does not use them. The hourly limit on the fee wallet is counted on the network, so it holds however many servers there are.
+The site runs on [Vercel](https://vercel.com), with `web` as its root directory. Every push to `main` updates it. It needs `GAS_PRIVATE_KEY`, `DESEARCH_API_KEY` and `CHUTES_API_KEY` in the project's settings, for Production only. Never give it the forecaster's or the deployer's key: the site does not use them. The hourly limit on the fee wallet is counted on the network, so it holds however many servers there are.
 
-**Live contracts (Bittensor EVM testnet, chain 945)**
+## Live contracts
+
+On Bittensor's EVM test network, chain 945:
 
 | Contract | Address |
 |---|---|
