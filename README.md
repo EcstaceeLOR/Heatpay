@@ -8,7 +8,7 @@ Working so far: the [forecast test](heatwave-test/README.md), and the contracts,
 
 ## Set up
 
-You need [Node.js](https://nodejs.org) 22 or newer and [Foundry](https://getfoundry.sh).
+You need [Node.js](https://nodejs.org) 24 and [Foundry](https://getfoundry.sh).
 
 ```
 git clone --recurse-submodules https://github.com/EcstaceeLOR/Heatpay.git
@@ -80,6 +80,10 @@ It sends the archived forecasts of 20 and 21 August 2026 through a separate cont
 The `/start` page needs no wallet. The browser makes a key for the organisation and keeps it, along with the workers' names and phone numbers. Our server never receives them. It only sends the new wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
 
 This is for the test network only. Real money would need a proper wallet for the organisation.
+
+## Putting it online
+
+The site runs on [Vercel](https://vercel.com), with `web` as its root directory. It needs `GAS_PRIVATE_KEY`, `DESEARCH_API_KEY` and `CHUTES_API_KEY` in the project's settings, for Production only. Never give it the forecaster's or the deployer's key: the site does not use them. The hourly limit on the fee wallet is counted on the network, so it holds however many servers there are.
 
 **Live contracts (Bittensor EVM testnet, chain 945)**
 

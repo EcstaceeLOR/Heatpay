@@ -2,7 +2,7 @@
   "name": "heatpay-web",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22.18" },
+  "engines": { "node": "24.x" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
