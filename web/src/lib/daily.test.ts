@@ -132,7 +132,8 @@ describe("runDaily", () => {
   });
 
   it("still pays, but reports it, when the wallet is running low on fees", async () => {
-    const { chain, job, done } = setup(["beitbridge"], ["beitbridge"]);
+    // The fund in an unknown city gets no forecasts, so it can never cost anything.
+    const { chain, job, done } = setup(["beitbridge", "unknown"], ["beitbridge"]);
     // One payout to 150 workers and three more forecasts, at 10 gwei.
     const needed = (130_000n + 150n * 80_000n + 3n * 110_000n) * 10n ** 10n;
     chain.fees.mockResolvedValueOnce({ balance: needed - 1n, gasPrice: 10n ** 10n });

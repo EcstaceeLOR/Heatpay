@@ -9,7 +9,7 @@ const PAUSE_BETWEEN_CITIES = 13_000;
 
 /** The most gas each step has needed in the contract tests, rounded up. */
 const GAS = { submit: 110_000n, trigger: 130_000n, worker: 80_000n };
-/** Warn while the wallet can still send this many days of forecasts, on top of one payout for every fund. */
+/** Warn while the wallet can still send this many days of forecasts, on top of one payout for every fund we can forecast. */
 const SPARE_DAYS = 3n;
 
 export type DailyJob = {
@@ -79,7 +79,9 @@ export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = fal
   }
   await attempt("network fees", async () => {
     const { balance, gasPrice } = await chain.fees();
-    const payouts = running.reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
+    const payouts = running
+      .filter((fund) => cities.some((id) => fund.city === cityKey(id)))
+      .reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
     const needed = gasPrice * (payouts + GAS.submit * SPARE_DAYS * BigInt(cities.length));
     log(`network fees: the forecast wallet has ${formatEther(balance)} test TAO, and should keep at least ${formatEther(needed)}`);
     if (balance < needed) throw new Error("the forecast wallet is running low. Send it some test TAO.");
