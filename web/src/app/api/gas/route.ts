@@ -25,7 +25,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     if (request.headers.get("sec-fetch-site") !== "same-origin") throw new Refused(403, "This only works from the HeatPay site.");
     const { address, workers, days } = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
-    const whole = (value: unknown, max: number): value is number => Number.isInteger(value) && (value as number) > 0 && (value as number) <= max;
+    const whole = (value: unknown, max: number): value is number => Number.isInteger(value) && (value as number) >= 0 && (value as number) <= max;
     if (typeof address !== "string" || !isAddress(address, { strict: false }) || !whole(workers, MAX_WORKERS) || !whole(days, 366)) {
       throw new Refused(400, "The request was not complete.");
     }

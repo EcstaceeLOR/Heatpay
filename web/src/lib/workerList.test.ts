@@ -16,6 +16,11 @@ describe("readWorkers", () => {
     ]);
   });
 
+  it("keeps quote marks that are part of a name", () => {
+    const names = readWorkers(`Tendai "TJ" Moyo, ${A}\n"Rudo ""Ru"" Dube";${B}`).workers.map(({ name }) => name);
+    expect(names).toEqual(['Tendai "TJ" Moyo', 'Rudo "Ru" Dube']);
+  });
+
   it("takes wallet addresses alone", () => {
     expect(readWorkers(`${A}\n${B}`).workers.map(({ name }) => name)).toEqual(["Worker 1", "Worker 2"]);
   });

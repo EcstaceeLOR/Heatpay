@@ -14,7 +14,7 @@ export type FundPlan = {
 /** What opening a fund needs from the network, sent by the organisation's own wallet. */
 export type FundChain = {
   today(): Promise<number>;
-  /** Make sure the wallet can pay the network's fees. */
+  /** Make sure the wallet can pay the network's fees for the workers and days still to send. */
   ensureGas(workers: number, days: number): Promise<void>;
   testDollars(): Promise<bigint>;
   allowance(): Promise<bigint>;
@@ -50,7 +50,8 @@ export async function openFund(plan: FundPlan, known: number | null, chain: Fund
   if (known !== null && (await chain.isLocked(known))) return known;
 
   onStep("wallet");
-  await chain.ensureGas(plan.workers.length, plan.days);
+  const added = known !== null && (await chain.workerCount(known)) > 0;
+  await chain.ensureGas(added ? 0 : plan.workers.length, known === null ? plan.days : 0);
 
   onStep("dollars");
   for (let have = await chain.testDollars(); have < deposit; ) {
@@ -70,7 +71,7 @@ export async function openFund(plan: FundPlan, known: number | null, chain: Fund
   }
 
   onStep("workers");
-  if ((await chain.workerCount(fundId)) === 0) {
+  if (!added) {
     await chain.addWorkers(fundId, plan.workers.toSorted((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1)));
   }
 

@@ -1,9 +1,12 @@
 /** Network fees on the test network: 0.00000001 test TAO for each unit of gas. */
 export const GAS_PRICE = 10_000_000_000n;
 
-/** The most gas needed to open a fund, measured on a copy of the network and rounded up. */
+/**
+ * Enough gas to open a fund. Measured on a copy of the network with 1 to 100 workers and 30 to 360
+ * days, plus at least 12%. Leave out workers or days that are already on the network.
+ */
 export function gasToOpenFund(workers: number, days: number): bigint {
-  return 900_000n + 26_000n * BigInt(workers) + 2_500n * BigInt(days);
+  return 450_000n + 26_000n * BigInt(workers) + 2_500n * BigInt(days);
 }
 
 /** Allow `max` goes for each key in any `window` milliseconds. */

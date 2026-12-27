@@ -67,4 +67,18 @@ describe("openFund", () => {
     expect(state.funds).toEqual([{ workers: [wallet(3), wallet(0x20), wallet(0xb0)], locked: DEPOSIT }]);
     expect(state.dollars).toBe(0n);
   });
+
+  it("only asks for the fees still to come", async () => {
+    const { chain, open } = setup({ at: "activate", after: false });
+    await expect(open()).rejects.toThrow("connection lost");
+    await open();
+    expect(vi.mocked(chain.ensureGas).mock.calls).toEqual([[3, 60], [0, 0]]);
+  });
+
+  it("locks only one fund if the answer to the rule step is lost", async () => {
+    const { state, open } = setup({ at: "createFund", after: true });
+    await expect(open()).rejects.toThrow("connection lost");
+    expect(await open()).toBe(2);
+    expect(state.funds.map(({ locked }) => locked)).toEqual([0n, DEPOSIT]);
+  });
 });

@@ -25,9 +25,7 @@ export function connectOrganisation(key: Hex): FundChain {
   return {
     today: async () => Number(await reader.readContract({ ...heatPay, functionName: "today" })),
     async ensureGas(workers, days) {
-      // A part-finished fund has already spent some, so only ask when little is left.
-      const enough = (gasToOpenFund(workers, days) * GAS_PRICE * 9n) / 10n;
-      if ((await reader.getBalance({ address: account.address })) >= enough) return;
+      if ((await reader.getBalance({ address: account.address })) >= gasToOpenFund(workers, days) * GAS_PRICE) return;
       const response = await fetch("/api/gas", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: account.address, workers, days }) });
       if (!response.ok) throw new Error(((await response.json().catch(() => null)) as { error?: string } | null)?.error ?? "We could not prepare the wallet.");
     },

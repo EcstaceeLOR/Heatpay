@@ -57,7 +57,10 @@ export function readWorkers(text: string, refused: readonly string[] = []): Work
 
 /** Split on commas, semicolons or tabs, except inside "quotes". */
 function splitCells(line: string): string[] {
-  return (line.match(/("(?:[^"]|"")*"|[^,;\t"]*)(?=[,;\t]|$)/g) ?? []).map((cell) => cell.trim().replace(/^"(.*)"$/, "$1").replaceAll('""', '"').trim());
+  return Array.from(line.matchAll(/(?:^|[,;\t]) *("(?:[^"]|"")*"(?= *(?:[,;\t]|$))|[^,;\t]*)/g), ([, cell = ""]) => {
+    const quoted = /^"(.*)"$/.exec(cell.trim());
+    return (quoted ? quoted[1]!.replaceAll('""', '"') : cell).trim();
+  });
 }
 
 /** The list as a CSV file with each worker's own link, for the organisation to send out. */
