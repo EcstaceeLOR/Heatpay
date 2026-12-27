@@ -120,7 +120,7 @@ function readResults(reply: unknown, officialSite?: string): Source[] {
     return [{
       url: url.href, site, text,
       official: officialSite !== undefined && (site === officialSite || site.endsWith(`.${officialSite}`)),
-      published: typeof result.published_date === "string" ? result.published_date : null,
+      published: typeof result.published_date === "string" && !Number.isNaN(Date.parse(result.published_date)) ? result.published_date.slice(0, 10) : null,
     }];
   });
 }

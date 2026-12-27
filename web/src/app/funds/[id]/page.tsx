@@ -199,7 +199,7 @@ async function Warnings({ fund, view }: { fund: FundReading; view: FundView }) {
             <strong>{says[verdict]}</strong>
             <q>{quote}</q>
             <span>
-              <a href={url} rel="noreferrer nofollow">{site}</a>, {official ? "official weather service" : "news"}{published && `, ${published}`}
+              <a href={url} rel="noreferrer nofollow">{site}</a>, {official ? "official weather service" : "news"}{published && `, ${shortDate(Date.parse(published) / 86_400_000)}`}
             </span>
           </li>
         ))}
