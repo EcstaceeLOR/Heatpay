@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { cityIds } from "./cities";
-import { checkDraft, fixedMessage, writeMessage, type Language, type MessageFacts } from "./message";
+import { checkDraft, dayPart, fixedMessage, writeMessage, type AiLanguage, type MessageFacts } from "./message";
 
 const day = (iso: string) => Date.parse(iso) / 86_400_000;
 const facts: MessageFacts = { city: "beitbridge", firstDay: day("2026-12-30"), lastDay: day("2027-01-01"), amount: 10_000_000n };
@@ -11,8 +11,8 @@ const GOOD = {
 };
 
 const reply = (content: unknown, status = 200) => vi.fn(async () => Response.json({ choices: [{ message: { content } }] }, { status }));
-const write = (fetch: unknown, language: Language = "en", timeoutMs?: number) => writeMessage(language, facts, { chutesKey: "key", timeoutMs, fetch: fetch as typeof globalThis.fetch });
-const fallback = (language: Language = "en") => ({ text: fixedMessage(language, facts), writtenBy: "template" });
+const write = (fetch: unknown, language: AiLanguage = "en", timeoutMs?: number) => writeMessage(language, facts, { chutesKey: "key", timeoutMs, fetch: fetch as typeof globalThis.fetch });
+const fallback = (language: AiLanguage = "en") => ({ text: fixedMessage(language, facts), writtenBy: "template" });
 
 describe("writeMessage", () => {
   it("fills our facts into the AI's English", async () => {
@@ -70,7 +70,7 @@ describe("checkDraft", () => {
     expect(checkDraft(GOOD.en.replace("Strong heat is coming", "It will be very hot"), "en")).toBeNull();
   });
 
-  it.each<[string, Language, string]>([
+  it.each<[string, AiLanguage, string]>([
     ["turned-around advice", "en", GOOD.en.replace("Please stay", "You do not have to stay")],
     ["turned-around advice in French", "fr", GOOD.fr.replace("Merci de rester", "Il ne faut pas rester")],
     ["a day of its own", "en", GOOD.en.replace("Strong heat", "On Tuesday strong heat")],
@@ -97,14 +97,21 @@ describe("checkDraft", () => {
 });
 
 describe("fixedMessage", () => {
-  it("says everything in both languages", () => {
+  it("says everything in every language", () => {
     expect(fixedMessage("en", facts)).toBe("You have been paid 10 test dollars. The money is in your wallet. Unusual heat is coming in Beitbridge from Wednesday 30 December to Friday 1 January. Please stay home on those days.");
     expect(fixedMessage("fr", facts)).toBe("Vous avez reçu 10 dollars de test. L'argent est dans votre portefeuille. Une chaleur inhabituelle arrive à Beitbridge du mercredi 30 décembre au vendredi 1er janvier. Restez chez vous ces jours-là, s'il vous plaît.");
+    expect(fixedMessage("ha", { ...facts, city: "sokoto" })).toBe("An biya ku dala 10 ta gwaji. Kuɗin suna cikin walat ɗinku. Zafi fiye da yadda aka saba zai zo a Sakkwato daga Laraba 30 ga Disamba zuwa Juma'a 1 ga Janairu. Don Allah ku zauna a gida a waɗannan ranakun.");
+  });
+
+  it("names every day and month in Hausa, not English", () => {
+    const names = Array.from({ length: 365 }, (_, i) => `${dayPart(day("2027-01-01") + i, "weekday", "ha")} ${dayPart(day("2027-01-01") + i, "month", "ha")}`).join(" ");
+    expect(names).toMatch(/Lahadi.*Alhamis/);
+    expect(names).not.toMatch(/day|January|August|December/);
   });
 
   it("leaves no gap open for any town, and uses French town names", () => {
     for (const city of cityIds) {
-      expect(fixedMessage("en", { ...facts, city }) + fixedMessage("fr", { ...facts, city })).not.toMatch(/[{}]|undefined/);
+      for (const language of ["en", "fr", "ha"] as const) expect(fixedMessage(language, { ...facts, city })).not.toMatch(/[{}]|undefined/);
     }
     expect(fixedMessage("fr", { ...facts, city: "cairo" })).toContain("arrive au Caire du");
   });
