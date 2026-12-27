@@ -7,7 +7,7 @@ import { heatPayAddress } from "@/lib/chain";
 import { cachedWarnings } from "@/lib/cachedWarnings";
 import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
 import { readFund, readProof } from "@/lib/readFund";
-import { AutoRefresh } from "./AutoRefresh";
+import { AutoRefresh } from "@/app/AutoRefresh";
 import styles from "./fund.module.css";
 
 type Props = { params: Promise<{ id: string }> };
@@ -162,9 +162,9 @@ async function ProofList({ fund, payout }: { fund: FundReading; payout: { number
     <>
       <p>Anyone can look up these transactions on the Bittensor EVM test network. Times are UTC.</p>
       <ol className={styles.proof}>
-        {proof.transactions.map(({ hash, unlocked, paid, failed, time }) => (
+        {proof.transactions.map(({ hash, unlocked, paidTo, failed, time }) => (
           <li key={hash}>
-            <strong>{unlocked ? "Money unlocked" : `${paid} ${paid === 1 ? "worker" : "workers"} paid`}{failed > 0 && `, ${failed} held for collection`}</strong>
+            <strong>{unlocked ? "Money unlocked" : `${paidTo.length} ${paidTo.length === 1 ? "worker" : "workers"} paid`}{failed > 0 && `, ${failed} held for collection`}</strong>
             <span>{clock.format(time)}</span>
             <code className={styles.hash}>{hash}</code>
           </li>

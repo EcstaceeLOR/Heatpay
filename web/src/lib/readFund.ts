@@ -4,6 +4,7 @@ import { bittensorTestnet, heatPayAddress } from "./chain.ts";
 import { cityIds, cityKey, getCity } from "./cities.ts";
 import type { FundReading } from "./fundView.ts";
 import { heatPayAbi } from "./heatpay.ts";
+import { findWorker } from "./workerView.ts";
 
 /** The network refuses to search many more blocks than this at once. */
 const BLOCKS_PER_SEARCH = 500n;
@@ -60,8 +61,20 @@ export const readFund = cache(async (id: number): Promise<FundReading | null> =>
   };
 });
 
+/** A worker's place in a fund's list, and any money that could not be sent to them. Null if not in the list. */
+export async function readWorker(fund: FundReading, worker: Address): Promise<{ index: number; held: bigint } | null> {
+  const reader = getReader();
+  const workerAt = (index: number) => reader.readContract({ ...contract, functionName: "workerAt", args: [BigInt(fund.id), BigInt(index)] });
+  const [index, held] = await Promise.all([
+    findWorker(fund.workers, workerAt, worker),
+    reader.readContract({ ...contract, functionName: "unclaimed", args: [worker] }),
+  ]);
+  return index === null ? null : { index, held };
+}
+
 export type Proof = {
-  transactions: { hash: Hex; unlocked: boolean; paid: number; failed: number; time: Date }[];
+  /** `paidTo` is for finding one worker's payment. Do not show the others to them. */
+  transactions: { hash: Hex; unlocked: boolean; paidTo: Address[]; failed: number; time: Date }[];
   /** True once the unlocking and every worker's payment have been found. */
   complete: boolean;
 };
@@ -86,7 +99,7 @@ export async function readProof(fundId: number, payout: number, workers: number)
   const start = latest.number > back ? latest.number - back : 0n;
   const end = [latest.number, start + BigInt(SEARCH_SECONDS / SECONDS_PER_BLOCK)].reduce((a, b) => (a < b ? a : b));
 
-  const found = new Map<Hex, { hash: Hex; block: bigint; unlocked: boolean; paid: number; failed: number }>();
+  const found = new Map<Hex, { hash: Hex; block: bigint; unlocked: boolean; paidTo: Address[]; failed: number }>();
   let handled = 0;
   let unlocked = false;
   const search = async (fromBlock: bigint) => {
@@ -102,11 +115,11 @@ export async function readProof(fundId: number, payout: number, workers: number)
   for (let from = start; from <= end && !(unlocked && handled >= workers); from += BLOCKS_PER_SEARCH * BigInt(SEARCHES_AT_ONCE)) {
     const starts = Array.from({ length: SEARCHES_AT_ONCE }, (_, i) => from + BLOCKS_PER_SEARCH * BigInt(i)).filter((block) => block <= end);
     for (const log of (await Promise.all(starts.map(search))).flat()) {
-      const entry = found.get(log.transactionHash) ?? { hash: log.transactionHash, block: log.blockNumber, unlocked: false, paid: 0, failed: 0 };
+      const entry = found.get(log.transactionHash) ?? { hash: log.transactionHash, block: log.blockNumber, unlocked: false, paidTo: [], failed: 0 };
       if (log.eventName === "PayoutTriggered") entry.unlocked = unlocked = true;
       else {
         handled++;
-        if (log.eventName === "WorkerPaid") entry.paid++;
+        if (log.eventName === "WorkerPaid") entry.paidTo.push(log.args.worker!);
         else entry.failed++;
       }
       found.set(log.transactionHash, entry);
