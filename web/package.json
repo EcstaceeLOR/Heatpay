@@ -2,14 +2,15 @@
   "name": "heatpay-web",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": { "node": ">=22.18" },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "node --env-file=../contracts/.env scripts/deploy.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

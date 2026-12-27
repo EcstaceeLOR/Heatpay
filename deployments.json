@@ -1,0 +1,10 @@
+{
+  "945": {
+    "network": "Bittensor EVM Testnet",
+    "TestDollar": {
+      "address": "0x3604dd6729f6f907e23e80c26c851cc122bde4be",
+      "block": 8751348,
+      "transaction": "0x61aceedd3172da05b25767ea20e480a8d12e985dd24ee617529e2b0685ff5930"
+    }
+  }
+}
