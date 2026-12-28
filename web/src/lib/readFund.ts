@@ -18,7 +18,7 @@ const contract = { address: heatPayAddress as Address, abi: heatPayAbi } as cons
 const getReader = cache(() =>
   createPublicClient({
     chain: bittensorTestnet,
-    transport: http(process.env.BITTENSOR_RPC_URL?.trim() || undefined, { retryCount: 3, retryDelay: 500, timeout: 20_000 }),
+    transport: http(process.env.BITTENSOR_RPC_URL?.trim() || undefined, { batch: true, retryCount: 3, retryDelay: 500, timeout: 20_000 }),
   }),
 );
 
@@ -43,6 +43,7 @@ export const readFund = cache(async (id: number): Promise<FundReading | null> =>
     ),
   ]);
   const city = cityIds.find((name) => cityKey(name) === fund.city);
+  const [highToday, highTomorrow] = await Promise.all([Number(today), Number(today) + 1].map((day) => forecastHigh(fund.city, day)));
   return {
     id,
     organisation: fund.organisation,
@@ -57,10 +58,38 @@ export const readFund = cache(async (id: number): Promise<FundReading | null> =>
     workers: Number(workers),
     limits,
     forecast: forecast.day === 0 ? null : forecast,
+    soon: { today: highToday!, tomorrow: highTomorrow! },
     spellToPay: spell === 0n ? null : Number(spell),
     payouts,
   };
 });
+
+/** Past forecasts never change, so each is only looked up once. */
+const pastHighs = new Map<string, number | null>();
+
+/**
+ * What the last forecast made at least two days before a day said its high would be. The contract
+ * only keeps the newest forecast, so this asks the network what it held back then. Only for showing:
+ * no payment depends on it. Null if there was no forecast, or the network could not say.
+ */
+async function forecastHigh(city: Hex, day: number): Promise<number | null> {
+  const key = `${city}/${day}`;
+  const known = pastHighs.get(key);
+  if (known !== undefined) return known;
+  try {
+    const latest = await latestBlock();
+    const lastMoment = (day - 1) * 86_400 - 1;
+    const blockNumber = latest.number - BigInt(Math.ceil((Number(latest.timestamp) - lastMoment) / SECONDS_PER_BLOCK));
+    const { day: madeOn, highs } = await getReader().readContract({ ...contract, functionName: "getLatestForecast", args: [city], blockNumber });
+    const high = highs[day - madeOn - 2] ?? null;
+    pastHighs.set(key, high);
+    return high;
+  } catch {
+    return null;
+  }
+}
+
+const latestBlock = cache(() => getReader().getBlock());
 
 /** A worker's place in a fund's list, and any money that could not be sent to them. Null if not in the list. */
 export async function readWorker(fund: FundReading, worker: Address): Promise<{ index: number; held: bigint } | null> {

@@ -23,9 +23,11 @@ export type FundReading = {
   workers: number;
   limits: readonly number[];
   forecast: { day: number; highs: readonly number[] } | null;
+  /** Highs for today and tomorrow. The newest forecast starts later, so these come from earlier mornings. */
+  soon?: { today: number | null; tomorrow: number | null };
   /** First day of a hot spell that can be paid for now, or null. */
   spellToPay: number | null;
-  payouts: { number: number; spellStart: number; workersDone: number; owed: bigint }[];
+  payouts: { number: number; forecastDay?: number; spellStart: number; workersDone: number; owed: bigint }[];
 };
 
 export type FundState = "draft" | "due" | "short" | "paying" | "paid" | "ended" | "waiting" | "calm";
@@ -36,7 +38,7 @@ export type FundView = {
   state: FundState;
   headline: string;
   /** The payout the screen is about: one still being paid, or one whose hot days are not over. */
-  payout: { number: number; spellStart: number; workersDone: number } | null;
+  payout: { number: number; forecastDay?: number; spellStart: number; workersDone: number } | null;
   days: DayColumn[];
   sent: bigint;
   /** Promised to workers in a payout but not handed over yet. */
@@ -100,19 +102,19 @@ export function daysToCompare({ today, forecast, limits, startDay }: FundReading
   };
   if (payout && payout.spellStart + HOT_DAYS > today) return range(payout.spellStart, payout.spellStart + HOT_DAYS - 1, true);
   if (forecast?.day !== today) return null;
-  const known = days.filter(({ high, limit }) => high !== null && limit !== null);
+  const known = days.filter(({ day, high, limit }) => day >= today + FIRST_DAY_AHEAD && high !== null && limit !== null);
   const hot = known.filter((column) => column.hot);
   const chosen = hot.length > 0 ? hot : known;
   return chosen.length > 0 ? range(chosen[0]!.day, chosen.at(-1)!.day, hot.length > 0) : null;
 }
 
-/** Every day from tomorrow to the end of the forecast. Days the contract holds no high for have a null high. */
-function comingDays({ today, forecast, limits, startDay }: FundReading): DayColumn[] {
+/** Every day from tomorrow to the end of the forecast. A day we have no forecast for has a null high. */
+function comingDays({ today, forecast, soon, limits, startDay }: FundReading): DayColumn[] {
   if (!forecast) return [];
   const first = forecast.day + FIRST_DAY_AHEAD;
   const columns: DayColumn[] = [];
   for (let day = today + 1; day < first + forecast.highs.length; day++) {
-    const high = forecast.highs[day - first] ?? null;
+    const high = forecast.highs[day - first] ?? (day === today + 1 ? soon?.tomorrow : null) ?? null;
     const limit = limits[day - startDay] ?? null;
     columns.push({ day, high, limit, hot: high !== null && limit !== null && high > limit });
   }
@@ -125,6 +127,15 @@ export function heightScale(days: DayColumn[]): (value: number) => number {
   const low = Math.min(...values);
   const range = Math.max(...values) - low || 1;
   return (value) => Math.round((0.32 + (0.62 * (value - low)) / range) * 1000) / 10;
+}
+
+export type HeatLevel = 0 | 1 | 2 | 3;
+
+/** How dark a day is drawn: 0 is not unusual, and 1 to 3 grow with the heat above the limit. */
+export function heatLevel({ high, limit, hot }: DayColumn): HeatLevel {
+  if (!hot || high === null || limit === null) return 0;
+  const over = high - limit;
+  return over >= 250 ? 3 : over >= 75 ? 2 : 1;
 }
 
 const format = (options: Intl.DateTimeFormatOptions) => {
