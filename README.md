@@ -70,6 +70,10 @@ openssl cms -decrypt -binary -inform DER -inkey .local/forecast-lock.key -in for
 
 To run it by hand instead, it needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
 
+After the funds, the job also submits a forecast for every other town, so each one has a chart on its own page (`/towns/kano`). It stops doing this while the wallet holds less than twice the fees the funds could need.
+
+A fund locked while unusual heat is already in the forecast does not have to wait for the morning. Its page has a button that pays the workers at once, with fees from `GAS_PRIVATE_KEY`, for up to 30 workers. Anyone can press it, because the contract checks the rule.
+
 `npm run demo-fund -- beitbridge` creates a test fund with 20 made-up workers.
 
 **The replay**
@@ -83,7 +87,12 @@ It sends the archived forecasts of 20 and 21 August 2026 through a separate cont
 
 ## Starting a fund on the site
 
-The `/start` page needs no wallet. The browser makes a key for the organisation and keeps it, along with the workers' names and phone numbers. Our server never receives them. It only sends the new wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
+An organisation can pay in two ways:
+
+- **Its own wallet app,** such as MetaMask. The page adds the test network, offers free test dollars, and the person confirms each step in the wallet. The last one sends the money. Only that wallet can take back what is not used.
+- **A test wallet.** The browser makes a key for the organisation and keeps it. There is nothing to install or confirm.
+
+The workers' names and phone numbers stay in the browser, and our server never receives them. It only sends the wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
 
 This is for the test network only. Real money would need a proper wallet for the organisation.
 
@@ -92,6 +101,8 @@ This is for the test network only. Real money would need a proper wallet for the
 Once a fund is locked, the organisation sends each worker their own link. A button beside each name opens the organisation's own WhatsApp with the message written, so our server never sees the number.
 
 The worker opens the link and taps "Tell me when I am paid". Their phone then shows an alert when the money arrives, even with the page closed. On an iPhone they must first add the page to their home screen. A phone without internet gets the alert when it is back online.
+
+If the organisation's WhatsApp is only on its phone, a code on the same screen opens the list there. The names and numbers are in the part of the link after the `#`, which browsers never send to a server.
 
 For this, a phone's own push service (Google, Apple, Mozilla or Microsoft) gives us an address for that phone. We keep it with the worker's wallet address in a private Vercel Blob store, never with a name or phone number, and delete it two weeks after the fund ends. The live site looks for workers to tell at about 04:00, 06:00 and 08:00 UTC, after the daily job ([vercel.json](web/vercel.json)). It decides from the network who has been paid, and tells each phone once. It needs `CRON_SECRET`, `ALERTS_PUBLIC_KEY` and `ALERTS_PRIVATE_KEY` (make the pair with `npx web-push generate-vapid-keys`) and a connected Blob store. Without the keys, the button does not appear.
 
