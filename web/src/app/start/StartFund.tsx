@@ -235,7 +235,8 @@ function Invite({ saved, fundId }: { saved: SavedFund; fundId: number }) {
   const send = ({ name, phone, address }: Worker) => {
     const text = invitation({ name, city: saved.city, dollars: saved.dollars, link: workerLink(location.origin, fundId, address) });
     window.open(whatsappLink(whatsappNumber(phone, saved.city), text), "_blank", "noopener,noreferrer");
-    if (!invited.includes(address)) saveFund({ ...saved, invited: [...invited, address] });
+    const latest = getSavedFund() ?? saved;
+    if (!latest.invited?.includes(address)) saveFund({ ...latest, invited: [...(latest.invited ?? []), address] });
   };
   return (
     <section className={styles.invite}>
