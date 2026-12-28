@@ -29,7 +29,9 @@ export function readWorkers(text: string, refused: readonly string[] = []): Work
   };
   lines.forEach((line, i) => {
     if (!line.trim()) return;
-    let { wallets, phone, name } = readLine(line);
+    const read = readLine(line);
+    const { wallets } = read;
+    let { phone, name } = read;
     if (wallets.length === 0) {
       giveUp();
       const isHeading = i === heading && !/\d/.test(line);
