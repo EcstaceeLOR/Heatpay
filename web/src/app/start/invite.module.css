@@ -1,0 +1,80 @@
+.list {
+  display: grid;
+  align-content: start;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 2px solid var(--haze);
+}
+
+.list li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.list button {
+  flex: none;
+  min-height: 48px;
+  padding: 6px 20px;
+  border: 3px solid var(--shade);
+  border-radius: 26px;
+  background: var(--shade);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.list button[data-done="true"] {
+  background: none;
+  color: var(--shade);
+}
+
+.phone {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.phone h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.codes figure {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 340px);
+  margin: 0;
+}
+
+.code {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.small {
+  font-size: 15px;
+}
+
+/* Someone already on a phone has no use for a code to scan with it. */
+@media (max-width: 760px) {
+  .phone {
+    display: none;
+  }
+}

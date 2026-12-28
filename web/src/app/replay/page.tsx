@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Brand } from "@/app/Brand";
 import { getCity } from "@/lib/cities";
 import { degrees, dollars, longDate, shortDate } from "@/lib/fundView";
 import { forecastDays, LAST_PAID_DAY, replay, run, secondsOf } from "@/lib/replay";
@@ -60,7 +61,7 @@ export default function ReplayPage() {
   return (
     <main className={styles.page}>
       <header className={styles.top}>
-        <Link className={styles.brand} href="/">HeatPay</Link>
+        <Brand />
         <span>Replay of a past event</span>
       </header>
       <div className={styles.head}>

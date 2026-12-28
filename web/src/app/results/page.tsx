@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import { Brand } from "@/app/Brand";
 import { countries, getCity, type CityId } from "@/lib/cities";
 import { longDate, shortDate } from "@/lib/fundView";
 import { aboveLimit, heightOf, isOffScale, results, split, worstShortfall, type Heatwave, type Payout } from "@/lib/results";
@@ -32,7 +33,7 @@ export default function ResultsPage() {
   return (
     <main className={styles.page}>
       <header className={styles.top}>
-        <Link className={styles.brand} href="/">HeatPay</Link>
+        <Brand />
         <span>A test on past forecasts. No money moved.</span>
       </header>
       <div className={styles.head}>

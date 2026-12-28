@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore, type ChangeEvent } from "react";
+import type { Address } from "viem";
+import { Brand } from "@/app/Brand";
 import { connectOrganisation } from "@/lib/browserChain";
 import { heatPayAddress, testDollarAddress } from "@/lib/chain";
 import { cityIds, countries, getCity, heatLimits, type CityId } from "@/lib/cities";
@@ -9,8 +11,9 @@ import { explainError } from "@/lib/explainError";
 import { longDate } from "@/lib/fundView";
 import { depositFor, openFund, openSteps, type StepId } from "@/lib/openFund";
 import { getSavedFund, onSavedFund, organisationKey, saveFund, type SavedFund } from "@/lib/savedFund";
-import { invitation, whatsappLink, whatsappNumber } from "@/lib/whatsapp";
-import { linksFile, madeUpWorkers, readWorkers, workerLink, type Worker } from "@/lib/workerList";
+import { sendLinks } from "@/lib/sendList";
+import { linksFile, madeUpWorkers, readWorkers } from "@/lib/workerList";
+import { Invite, PhoneCodes } from "./Invite";
 import styles from "./start.module.css";
 
 const DAYS_IN_MONTH = 30;
@@ -22,7 +25,7 @@ export function StartFund({ today }: { today: number }) {
   return (
     <main className={styles.page}>
       <header className={styles.top}>
-        <Link className={styles.brand} href="/">HeatPay</Link>
+        <Brand />
         <span>Test version. The money has no value.</span>
       </header>
       {saved ? <Opening saved={saved} /> : <Form today={today} />}
@@ -91,7 +94,7 @@ function Form({ today }: { today: number }) {
       <section className={styles.people}>
         <div>
           <h2><label htmlFor="workers">Who should be paid?</label></h2>
-          <p id="workers-help">Put one worker on each line: name, phone number, wallet address. You can paste from a spreadsheet.</p>
+          <p id="workers-help">Put one worker on each line: name, phone number, wallet address. Commas or spaces between them both work, and you can paste from a spreadsheet.</p>
           <div className={styles.tools}>
             <label className={styles.file}>Open a CSV file<input id="workers-file" type="file" accept=".csv,.txt,text/csv,text/plain" onChange={readFile} /></label>
             <button onClick={() => setList(madeUpWorkers(20))}>Use 20 made-up workers</button>
@@ -99,16 +102,26 @@ function Form({ today }: { today: number }) {
           <p className={styles.small}><strong>Names and phone numbers stay in this browser.</strong> We never receive them. Wallet addresses and payments are public on the network.</p>
         </div>
         <div>
-          <textarea id="workers" aria-describedby="workers-help workers-found" value={list} onChange={(event) => setList(event.target.value)} rows={9} spellCheck={false} autoComplete="off" placeholder="Tendai Moyo, +263 77 555 0101, 0x…" />
+          <textarea id="workers" aria-describedby="workers-help workers-found" value={list} onChange={(event) => setList(event.target.value)} rows={9} wrap="off" spellCheck={false} autoComplete="off" placeholder="Tendai Moyo, +263 77 555 0101, 0x…" />
           <div id="workers-found" className={styles.found} aria-live="polite">
             <strong>{list.trim() ? `${plural(workers.length, "worker")} ready` : "No workers yet"}</strong>
             {problems.length > 0 && (
-              <ul>
+              <ul className={styles.problems}>
                 {problems.slice(0, 4).map((each) => <li key={each}>{each}</li>)}
                 {problems.length > 4 && <li>And {problems.length - 4} more.</li>}
               </ul>
             )}
           </div>
+          {workers.length > 0 && (
+            <>
+              <p className={styles.small}>Check that each person is beside their own wallet. A payment cannot be undone.</p>
+              <ol className={styles.read} tabIndex={0} aria-label="The workers we read from your list">
+                {workers.map(({ name: who, phone, address }) => (
+                  <li key={address}><strong>{who}</strong><span>{phone || "No number"}</span><code>{address.slice(0, 6)}…{address.slice(-4)}</code></li>
+                ))}
+              </ol>
+            </>
+          )}
         </div>
       </section>
 
@@ -206,6 +219,11 @@ function Opening({ saved }: { saved: SavedFund }) {
 
 function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
   const { name } = getCity(saved.city);
+  const list = { fundId, city: saved.city, dollars: saved.dollars, workers: saved.workers };
+  const remember = (address: Address) => {
+    const latest = getSavedFund() ?? saved;
+    if (!latest.invited?.includes(address)) saveFund({ ...latest, invited: [...(latest.invited ?? []), address] });
+  };
   const saveKey = () => download(`heatpay-fund-${fundId}-key.txt`, `HeatPay fund ${fundId}, ${name}\n\nKeep this file private. Whoever has it can take the fund's unused money after its last day.\n\nTo take back unused money, open ${location.origin}/funds/${fundId} after the last day and choose this file.\n\nWallet key: ${organisationKey()}\n`, "text/plain");
   return (
     <>
@@ -224,37 +242,15 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
           <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
         </div>
       </section>
-      <Invite saved={saved} fundId={fundId} />
+      <section className={styles.invite}>
+        <div>
+          <h2>Send each worker their link</h2>
+          <p>Each button opens your own WhatsApp with the message written. Check the number, then press send. The worker opens the link and taps “Tell me when I am paid”. After that, their phone tells them by itself.</p>
+          <Invite {...list} invited={saved.invited ?? []} onSent={remember} />
+        </div>
+        <PhoneCodes links={sendLinks(location.origin, list)} workers={list.workers.length} />
+      </section>
     </>
-  );
-}
-
-/** One tap for each worker. The message opens in the organisation's own WhatsApp, so we never see the number. */
-function Invite({ saved, fundId }: { saved: SavedFund; fundId: number }) {
-  const invited = saved.invited ?? [];
-  const send = ({ name, phone, address }: Worker) => {
-    const text = invitation({ name, city: saved.city, dollars: saved.dollars, link: workerLink(location.origin, fundId, address) });
-    window.open(whatsappLink(whatsappNumber(phone, saved.city), text), "_blank", "noopener,noreferrer");
-    const latest = getSavedFund() ?? saved;
-    if (!latest.invited?.includes(address)) saveFund({ ...latest, invited: [...(latest.invited ?? []), address] });
-  };
-  return (
-    <section className={styles.invite}>
-      <h2>Send each worker their link</h2>
-      <p>Each button opens your own WhatsApp with the message written. Check the number, then press send. The worker opens the link and taps “Tell me when I am paid”. After that, their phone tells them by itself.</p>
-      <ul>
-        {saved.workers.map((worker) => {
-          const number = whatsappNumber(worker.phone, saved.city);
-          const done = invited.includes(worker.address);
-          return (
-            <li key={worker.address}>
-              <span><strong>{worker.name}</strong><br />{number ? `+${number}` : "No number. WhatsApp will ask who to send it to."}</span>
-              <button data-done={done} onClick={() => send(worker)}>{done ? "Send again" : "Send on WhatsApp"}</button>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
   );
 }
 

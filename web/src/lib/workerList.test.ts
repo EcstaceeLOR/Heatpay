@@ -47,3 +47,26 @@ it("writes a links file that a spreadsheet cannot be tricked by", () => {
   const { workers } = readWorkers(`=HYPERLINK("x"), +263775550101, ${A}`);
   expect(linksFile(workers, 3, "https://pay.example")).toBe(`\ufeffName,Phone,Link\r\n"'=HYPERLINK(""x"")","'+263775550101","https://pay.example/w/3/${A}"\r\n`);
 });
+
+describe("a list typed without commas", () => {
+  const people = [{ name: "Tendai Moyo", phone: "+2635550101", address: A }, { name: "Rudo", phone: "+263 77 555 0102", address: MIXED }];
+
+  it("reads spaces between the name, the number and the wallet", () => {
+    expect(readWorkers(`Tendai Moyo +2635550101 ${A}\n  Rudo +263 77 555 0102   ${MIXED} `)).toEqual({ workers: people, problems: [] });
+  });
+
+  it("puts a wallet on its own line with the person above it", () => {
+    expect(readWorkers(`Tendai Moyo +2635550101\n${A}\n\nRudo, +263 77 555 0102\n${MIXED}`)).toEqual({ workers: people, problems: [] });
+    expect(readWorkers(`Tendai\n${A}\nRudo\n${MIXED}`).workers.map(({ name }) => name)).toEqual(["Tendai", "Rudo"]);
+  });
+
+  it("does not take a heading for a person", () => {
+    expect(readWorkers(`Wallet address\n${A}`).workers).toEqual([{ name: "Worker 1", phone: "", address: A }]);
+  });
+
+  it("never gives one person's wallet to another", () => {
+    expect(readWorkers(`Tendai 0775550101\nRudo 0775550102\n${A}`)).toEqual({ workers: [{ name: "Rudo", phone: "0775550102", address: A }], problems: ["Line 1 has no wallet address."] });
+    expect(readWorkers(`Tendai 0775550101\nRudo ${A}`)).toEqual({ workers: [{ name: "Rudo", phone: "", address: A }], problems: ["Line 1 has no wallet address."] });
+    expect(readWorkers(`Tendai ${A} Rudo ${MIXED}`)).toEqual({ workers: [], problems: ["Line 1 has more than one wallet address. Put each worker on their own line."] });
+  });
+});

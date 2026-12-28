@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense, type CSSProperties } from "react";
+import { Brand } from "@/app/Brand";
 import { heatPayAddress } from "@/lib/chain";
 import { cachedWarnings } from "@/lib/cachedWarnings";
 import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
@@ -38,7 +39,7 @@ export default async function FundPage(props: Props) {
     <main className={styles.page}>
       <AutoRefresh seconds={moving ? 15 : 120} />
       <header className={styles.top}>
-        <Link className={styles.brand} href="/">HeatPay</Link>
+        <Brand />
         <span>{townName(fund)}, fund {fund.id}</span>
       </header>
       <div className={styles.head}>

@@ -1,0 +1,9 @@
+.page {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  max-width: 640px;
+  min-height: 100svh;
+  padding: 16px var(--gutter) 40px;
+  font-size: 18px;
+}

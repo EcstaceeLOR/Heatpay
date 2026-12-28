@@ -14,16 +14,6 @@
   font-weight: 600;
 }
 
-.brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-family: var(--font-display), sans-serif;
-  font-size: 22px;
-  font-weight: 400;
-  text-decoration: none;
-}
-
 .head {
   display: grid;
   gap: 12px;

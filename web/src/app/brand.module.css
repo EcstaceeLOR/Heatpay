@@ -1,0 +1,16 @@
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.logo {
+  flex: none;
+  width: 36px;
+  height: auto;
+}

@@ -5,9 +5,13 @@ export type WorkerList = { workers: Worker[]; problems: string[] };
 
 export const MAX_WORKERS = 100;
 
+const PHONE = /(?<!\S)\+?\(?\d[\d\s().-]{4,}\d(?!\S)/;
+
 /**
  * Read a pasted list or CSV file: one worker a line, with a wallet address and, in any order, a
- * name and phone number. A payment to a wrong address cannot be undone, so nothing is guessed.
+ * name and phone number, with commas, tabs or only spaces between them. A wallet alone on a line
+ * belongs to the line above it, if that one has none. A payment to a wrong address cannot be undone,
+ * so nothing else is guessed, and the page shows what was read.
  */
 export function readWorkers(text: string, refused: readonly string[] = []): WorkerList {
   const workers: Worker[] = [];
@@ -17,14 +21,29 @@ export function readWorkers(text: string, refused: readonly string[] = []): Work
 
   const lines = text.split(/\r?\n|\r/);
   const heading = lines.findIndex((line) => line.trim());
+  /** The line above, when it is still waiting for its wallet. */
+  let above: { line: string; problem: string | null } | null = null;
+  const giveUp = () => {
+    if (above?.problem) problems.push(above.problem);
+    above = null;
+  };
   lines.forEach((line, i) => {
     if (!line.trim()) return;
-    const cells = splitCells(line);
-    const wallet = cells.find((cell) => /^0x/i.test(cell));
-    if (!wallet) {
-      if (i !== heading || /\d/.test(line)) problems.push(`Line ${i + 1} has no wallet address.`);
+    let { wallets, phone, name } = readLine(line);
+    if (wallets.length === 0) {
+      giveUp();
+      const isHeading = i === heading && !/\d/.test(line);
+      above = isHeading && /name|phone|number|wallet|address/i.test(line) ? null : { line, problem: isHeading ? null : `Line ${i + 1} has no wallet address.` };
       return;
     }
+    if (above && !name && !phone) ({ phone, name } = readLine((above as { line: string }).line));
+    else giveUp();
+    above = null;
+    if (wallets.length > 1) {
+      problems.push(`Line ${i + 1} has more than one wallet address. Put each worker on their own line.`);
+      return;
+    }
+    const wallet = wallets[0]!;
     const digits = wallet.slice(2);
     if (!/^[0-9a-f]{40}$/i.test(digits)) {
       problems.push(`Line ${i + 1}: the wallet address must be 0x and then 40 letters or numbers.`);
@@ -47,12 +66,21 @@ export function readWorkers(text: string, refused: readonly string[] = []): Work
       return;
     }
     seen.set(key, i + 1);
-    const others = cells.filter((cell) => cell && cell !== wallet);
-    const phone = others.find((cell) => /^\+?[\d\s().-]{6,}$/.test(cell)) ?? "";
-    workers.push({ name: others.filter((cell) => cell !== phone).join(" ") || `Worker ${workers.length + 1}`, phone, address });
+    workers.push({ name: name || `Worker ${workers.length + 1}`, phone, address });
   });
+  giveUp();
   if (workers.length > MAX_WORKERS) problems.push(`This test version takes up to ${MAX_WORKERS} workers. Your list has ${workers.length}.`);
   return { workers, problems };
+}
+
+function readLine(line: string): { wallets: string[]; phone: string; name: string } {
+  const wallets: string[] = [];
+  let phone = "";
+  const names = splitCells(line).map((cell) => {
+    const rest = cell.replace(/(?<!\S)0x\S*/gi, (wallet) => (wallets.push(wallet), " "));
+    return phone ? rest : rest.replace(PHONE, (found) => ((phone = found.trim()), " "));
+  });
+  return { wallets, phone, name: names.join(" ").replace(/\s+/g, " ").trim() };
 }
 
 /** Split on commas, semicolons or tabs, except inside "quotes". */
