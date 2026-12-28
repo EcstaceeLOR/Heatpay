@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Albert_Sans, Dela_Gothic_One } from "next/font/google";
+import { Albert_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 
 const text = Albert_Sans({ subsets: ["latin"], variable: "--font-text" });
-const display = Dela_Gothic_One({ subsets: ["latin"], weight: "400", variable: "--font-display" });
+/** Dela Gothic One, Latin letters only. Google's version adds 100 KB of Japanese rules that every page would wait for. */
+const display = localFont({ src: "./fonts/DelaGothicOne-latin.woff2", weight: "400", variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: { default: "HeatPay", template: "%s | HeatPay" },
