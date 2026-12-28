@@ -39,6 +39,15 @@ export const openSteps = [
 ] as const;
 export type StepId = (typeof openSteps)[number]["id"];
 
+/** The same steps when the organisation confirms each one in its own wallet. */
+export const ownWalletSteps: { id: StepId; label: string }[] = [
+  { id: "wallet", label: "Check your wallet can pay the fees" },
+  { id: "dollars", label: "Allow HeatPay to take the money" },
+  { id: "rule", label: "Write the heat rule" },
+  { id: "workers", label: "Add the workers" },
+  { id: "lock", label: "Send the money and lock it" },
+];
+
 /**
  * Give up on any call that takes too long, so a lost connection can never leave the page stuck.
  * One call that was given up on may still go through. openFund looks for that when it runs again.
@@ -76,11 +85,7 @@ export async function openFund(plan: FundPlan, known: number | null, chain: Fund
   await chain.ensureGas(added ? 0 : plan.workers.length, known === null ? plan.days : 0);
 
   onStep("dollars");
-  for (let have = await chain.testDollars(); have < deposit; ) {
-    const more = deposit - have < MAX_MINT ? deposit - have : MAX_MINT;
-    await chain.mint(more);
-    have += more;
-  }
+  await getDollars(deposit, chain);
   if ((await chain.allowance()) < deposit) await chain.approve(deposit);
 
   onStep("rule");
@@ -100,6 +105,15 @@ export async function openFund(plan: FundPlan, known: number | null, chain: Fund
   onStep("lock");
   await chain.activate(fundId, deposit);
   return fundId;
+}
+
+/** Top the wallet up with test dollars. Real money would have to be there already. */
+export async function getDollars(needed: bigint, chain: Pick<FundChain, "testDollars" | "mint">): Promise<void> {
+  for (let have = await chain.testDollars(); have < needed; ) {
+    const more = needed - have < MAX_MINT ? needed - have : MAX_MINT;
+    await chain.mint(more);
+    have += more;
+  }
 }
 
 /** Take back what is left in a fund that has ended. Safe to call again after a lost connection. */

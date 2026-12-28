@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useEffect, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from "react";
 import type { Address } from "viem";
 import { Brand } from "@/app/Brand";
-import { connectOrganisation } from "@/lib/browserChain";
+import { WalletPicker } from "@/app/WalletPicker";
+import { connectOrganisation, connectWallet, readMoney } from "@/lib/browserChain";
 import { heatPayAddress, testDollarAddress } from "@/lib/chain";
 import { cityIds, countries, getCity, heatLimits, type CityId } from "@/lib/cities";
 import { explainError } from "@/lib/explainError";
 import { longDate } from "@/lib/fundView";
-import { depositFor, openFund, openSteps, type StepId } from "@/lib/openFund";
+import { depositFor, getDollars, openFund, openSteps, ownWalletSteps, type StepId } from "@/lib/openFund";
+import { shortAddress, type OwnWallet } from "@/lib/ownWallet";
 import { getSavedFund, onSavedFund, organisationKey, saveFund, type SavedFund } from "@/lib/savedFund";
 import { sendLinks } from "@/lib/sendList";
 import { linksFile, madeUpWorkers, readWorkers } from "@/lib/workerList";
@@ -166,6 +168,10 @@ const onConnection = (changed: () => void) => {
 };
 
 function Opening({ saved }: { saved: SavedFund }) {
+  /** Who pays. A fund that has begun can only go on with the wallet it began with. */
+  const [way, setWay] = useState<"own" | "made" | null>(saved.fundId === null ? null : saved.wallet ? "own" : "made");
+  const [own, setOwn] = useState<OwnWallet | null>(null);
+  const [asking, setAsking] = useState(false);
   const [step, setStep] = useState<StepId | null>(null);
   const [running, setRunning] = useState(false);
   const [problem, setProblem] = useState("");
@@ -174,46 +180,135 @@ function Opening({ saved }: { saved: SavedFund }) {
   if (saved.locked && saved.fundId !== null) return <Locked saved={saved} fundId={saved.fundId} />;
 
   const plan = { city: saved.city, days: saved.days, times: saved.times, amount: BigInt(saved.dollars) * 1_000_000n, workers: saved.workers.map(({ address }) => address) };
+  const deposit = depositFor(plan);
+  const total = `${number(Number(deposit / 1_000_000n))} test dollars`;
   const run = async () => {
+    if (way === "own" && !own) return;
     setRunning(true);
     setProblem("");
+    const fund = { ...saved, wallet: own?.address };
     let fundId = saved.fundId;
     try {
-      fundId = await openFund(plan, fundId, connectOrganisation(organisationKey()), {
+      const chain = own ? connectWallet(own, setAsking) : connectOrganisation(organisationKey());
+      fundId = await openFund(plan, fundId, chain, {
         onStep: setStep,
-        onCreated: (id) => saveFund({ ...saved, fundId: id }),
+        onCreated: (id) => saveFund({ ...fund, fundId: id }),
       });
-      saveFund({ ...saved, fundId, locked: true });
+      saveFund({ ...fund, fundId, locked: true });
     } catch (error) {
       console.warn(error);
       setProblem(explainError(error));
       setRunning(false);
     }
   };
-  const reached = openSteps.findIndex(({ id }) => id === step);
+  const connected = (wallet: OwnWallet) => {
+    const wrong = saved.wallet && saved.wallet.toLowerCase() !== wallet.address.toLowerCase();
+    setProblem(wrong ? `This fund was started with the wallet ${shortAddress(saved.wallet!)}. Choose that one in your wallet app, then connect again.` : "");
+    if (!wrong) setOwn(wallet);
+  };
+  const steps = way === "own" ? ownWalletSteps : openSteps;
+  const reached = steps.findIndex(({ id }) => id === step);
+  const go = problem || saved.fundId !== null ? "Carry on" : way === "own" ? `Send ${total}` : "Start";
   return (
     <section className={styles.opening}>
       <div>
         <h1>{running ? `Locking your ${name} fund` : problem ? "It stopped before the end" : `Ready to lock your ${name} fund`}</h1>
-        <p>{number(Number(depositFor(plan) / 1_000_000n))} test dollars for {plural(saved.workers.length, "worker")}, {plural(saved.times, "heatwave")}, {number(saved.days)} days.</p>
+        <p>{total} for {plural(saved.workers.length, "worker")}, {plural(saved.times, "heatwave")}, {number(saved.days)} days.</p>
         {!online && <p className={styles.problem} role="status">You are offline. Waiting for your internet connection.</p>}
-        <p>{running ? "This takes one to two minutes. If the page closes, open it again and it carries on." : problem ? "Nothing is lost. It carries on from the same step." : "We give you the test dollars and pay the network's fees."}</p>
+        {running && <p role="status">{asking ? <strong>Your wallet is asking you to confirm. Look for its window, or its icon at the top of your browser.</strong> : "This takes one to two minutes. If the page closes, open it again and it carries on."}</p>}
+        {!running && problem && <p>Nothing is lost. It carries on from the same step.</p>}
+        {!running && way === null && (
+          <div className={styles.ways}>
+            <h2>Which wallet should pay?</h2>
+            <div>
+              <button className={styles.main} onClick={() => setWay("own")}>My own wallet</button>
+              <p>In MetaMask or another wallet app. You confirm every step there, as you would with real money.</p>
+            </div>
+            <div>
+              <button className={styles.main} onClick={() => setWay("made")}>A test wallet</button>
+              <p>We make one for you in this browser. There is nothing to install or confirm.</p>
+            </div>
+          </div>
+        )}
+        {!running && way === "made" && !problem && <p>We give you the test dollars and pay the network&apos;s fees.</p>}
+        {!running && way === "own" && !own && <div className={styles.tools}><WalletPicker onConnected={connected} /></div>}
         {problem && <p className={styles.problem} role="alert">{problem}</p>}
+        {!running && way !== null && (
+          <>
+            {own ? (
+              <OwnMoney wallet={own} needed={deposit} workers={saved.workers.length} days={saved.days}>
+                <button className={styles.main} disabled={!online} onClick={run}>{go}</button>
+              </OwnMoney>
+            ) : way === "made" && (
+              <div className={styles.tools}><button className={styles.main} disabled={!online} onClick={run}>{go}</button></div>
+            )}
+          </>
+        )}
         {!running && (
-          <div className={styles.tools}>
-            <button className={styles.main} disabled={!online} onClick={run}>{problem || saved.fundId !== null ? "Carry on" : "Start"}</button>
+          <div className={styles.back}>
+            {way !== null && saved.fundId === null && <button onClick={() => { setWay(null); setOwn(null); setProblem(""); }}>Choose another wallet</button>}
             <button onClick={() => saveFund(null)}>Go back and start again</button>
           </div>
         )}
       </div>
       <ol className={styles.steps} aria-live="polite">
-        {openSteps.map(({ id, label }, i) => (
+        {steps.map(({ id, label }, i) => (
           <li key={id} data-state={i < reached ? "done" : i === reached && running ? "now" : "next"}>
-            {label}<span>{i < reached ? "Done" : i === reached && running ? "Working…" : ""}</span>
+            {label}<span>{i < reached ? "Done" : i === reached && running ? (asking ? "Confirm in your wallet" : "Working…") : ""}</span>
           </li>
         ))}
       </ol>
     </section>
+  );
+}
+
+type OwnMoneyProps = { wallet: OwnWallet; needed: bigint; workers: number; days: number; children: ReactNode };
+
+/** What the organisation's own wallet holds. It can only send once it has enough test dollars. */
+function OwnMoney({ wallet, needed, workers, days, children }: OwnMoneyProps) {
+  const [dollars, setDollars] = useState<bigint | null>(null);
+  const [working, setWorking] = useState<"no" | "asking" | "sending">("no");
+  const [problem, setProblem] = useState("");
+  useEffect(() => {
+    let current = true;
+    readMoney(wallet.address).then((money) => current && setDollars(money.dollars), (error) => current && setProblem(explainError(error)));
+    return () => { current = false; };
+  }, [wallet.address]);
+
+  const get = async () => {
+    setWorking("sending");
+    setProblem("");
+    try {
+      const chain = connectWallet(wallet, (asking) => setWorking(asking ? "asking" : "sending"));
+      await chain.ensureGas(workers, days);
+      await getDollars(needed, chain);
+      setDollars(await chain.testDollars());
+    } catch (error) {
+      console.warn(error);
+      setProblem(explainError(error));
+    }
+    setWorking("no");
+  };
+  const amount = (value: bigint) => number(Number(value / 1_000_000n));
+  return (
+    <>
+      <p>Your wallet <strong>{shortAddress(wallet.address)}</strong> {dollars === null ? "is connected. Reading what it holds…" : <>holds <strong>{amount(dollars)} test dollars</strong>. This fund needs {amount(needed)}.</>}</p>
+      {dollars !== null && dollars < needed && (
+        <>
+          <p>Test dollars are free. Your wallet will ask you to confirm. We send it a little test TAO for the network&apos;s fees. With real money, you would add the dollars to your wallet yourself.</p>
+          <div className={styles.tools}>
+            <button className={styles.main} disabled={working !== "no"} onClick={get}>{working === "asking" ? "Confirm in your wallet…" : working === "sending" ? "Working…" : `Get ${amount(needed - dollars)} test dollars`}</button>
+          </div>
+        </>
+      )}
+      {dollars !== null && dollars >= needed && (
+        <>
+          <p>Your wallet will ask you to confirm about 4 times. The last one sends the money.</p>
+          <div className={styles.tools}>{children}</div>
+        </>
+      )}
+      {problem && <p className={styles.problem} role="alert">{problem}</p>}
+    </>
   );
 }
 
@@ -234,11 +329,17 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
           <div className={styles.tools}><Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link></div>
         </div>
         <div className={styles.keep}>
-          <h2>Save these two files now</h2>
+          <h2>{saved.wallet ? "Save this file now" : "Save these two files now"}</h2>
           <p><strong>The workers&apos; links.</strong> Each worker has their own page with their message and payment. Send each person only their own link, with WhatsApp below or any other way.</p>
           <button onClick={() => download(`heatpay-fund-${fundId}-links.csv`, linksFile(saved.workers, fundId, location.origin), "text/csv")}>Save the links</button>
-          <p><strong>The fund&apos;s key.</strong> After the last day, your fund&apos;s page has a button to take back unused money. It works in this browser, or with this file if the browser is cleared. Keep it private.</p>
-          <button onClick={saveKey}>Save the key</button>
+          {saved.wallet ? (
+            <p><strong>Your wallet, {shortAddress(saved.wallet)}, is the key to this fund.</strong> After the last day, connect it on your fund&apos;s page to take back unused money.</p>
+          ) : (
+            <>
+              <p><strong>The fund&apos;s key.</strong> After the last day, your fund&apos;s page has a button to take back unused money. It works in this browser, or with this file if the browser is cleared. Keep it private.</p>
+              <button onClick={saveKey}>Save the key</button>
+            </>
+          )}
           <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
         </div>
       </section>

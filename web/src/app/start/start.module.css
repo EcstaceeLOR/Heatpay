@@ -236,11 +236,15 @@
 
 .read li {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: 4px 16px;
   padding: 7px 0;
   border-top: 2px solid var(--haze);
   overflow-wrap: anywhere;
+}
+
+.read span {
+  white-space: nowrap;
 }
 
 .read code {
@@ -303,6 +307,45 @@
 .opening .main {
   background: var(--maroon);
   color: #fff;
+}
+
+.opening h2 {
+  font-size: 22px;
+}
+
+.ways {
+  display: grid;
+  gap: 18px;
+}
+
+.ways > div {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+}
+
+.ways button {
+  min-width: 200px;
+  min-height: 56px;
+  padding: 8px 28px;
+  border: 0;
+  border-radius: 28px;
+  font-size: 18px;
+}
+
+.back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.back button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
 }
 
 .problem {

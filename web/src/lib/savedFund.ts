@@ -17,6 +17,8 @@ export type SavedFund = {
   workers: Worker[];
   fundId: number | null;
   locked: boolean;
+  /** The organisation's own wallet, when it pays with one. Otherwise the wallet made in this browser pays. */
+  wallet?: Address;
   /** Wallets of the workers whose WhatsApp message has been opened, so nobody is missed or asked twice. */
   invited?: Address[];
 };

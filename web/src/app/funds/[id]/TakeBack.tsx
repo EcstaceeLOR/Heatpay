@@ -3,9 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import type { Address, Hex } from "viem";
-import { connectOrganisation } from "@/lib/browserChain";
+import { WalletPicker } from "@/app/WalletPicker";
+import { connectOrganisation, connectWallet } from "@/lib/browserChain";
 import { explainError } from "@/lib/explainError";
 import { takeBack } from "@/lib/openFund";
+import { shortAddress, type OwnWallet } from "@/lib/ownWallet";
 import { findKey, keyOpens, knownKey, onSavedFund } from "@/lib/savedFund";
 import styles from "./fund.module.css";
 
@@ -16,6 +18,8 @@ export function TakeBack({ fundId, organisation, left }: Props) {
   const router = useRouter();
   const saved = useSyncExternalStore(onSavedFund, knownKey, () => null);
   const [opened, setOpened] = useState<Hex | null>(null);
+  const [own, setOwn] = useState<OwnWallet | null>(null);
+  const [asking, setAsking] = useState(false);
   const [state, setState] = useState<"idle" | "working" | "done">("idle");
   /** What was in the fund when the button was pressed. */
   const [asked, setAsked] = useState("");
@@ -32,13 +36,18 @@ export function TakeBack({ fundId, organisation, left }: Props) {
     setOpened(fits ? found : null);
     setProblem(fits ? "" : found ? "That key is for a different organisation's fund." : "There is no key in that file.");
   };
+  const connected = (wallet: OwnWallet) => {
+    const fits = wallet.address.toLowerCase() === organisation.toLowerCase();
+    setOwn(fits ? wallet : null);
+    setProblem(fits ? "" : `This fund was opened by the wallet ${shortAddress(organisation)}. Choose that one in your wallet app, then connect again.`);
+  };
   const press = async () => {
-    if (!key) return;
+    if (!key && !own) return;
     setState("working");
     setAsked(left);
     setProblem("");
     try {
-      await takeBack(fundId, connectOrganisation(key));
+      await takeBack(fundId, own ? connectWallet(own, setAsking) : connectOrganisation(key!));
       setState("done");
     } catch (error) {
       console.warn(error);
@@ -62,15 +71,17 @@ export function TakeBack({ fundId, organisation, left }: Props) {
     <section className={styles.takeBack}>
       <h2>Take back the unused money</h2>
       <div>
-        {key ? (
+        {key || own ? (
           <>
             <p>It goes to the wallet that opened this fund. Money already promised to workers is not touched.</p>
-            <button disabled={state === "working"} onClick={press}>{state === "working" ? "Working…" : `Take back ${left} test dollars`}</button>
+            <button disabled={state === "working"} onClick={press}>{asking ? "Confirm in your wallet…" : state === "working" ? "Working…" : `Take back ${left} test dollars`}</button>
           </>
         ) : (
           <>
-            <p>Only the organisation that opened this fund can do this. Open the key file you saved. The key stays in this browser.</p>
+            <p>Only the organisation that opened this fund can do this. If you saved a key file, open it. The key stays in this browser.</p>
             <label className={styles.keyFile}>Open the key file<input type="file" accept=".txt,text/plain" onChange={openFile} /></label>
+            <p>If you paid from your own wallet, connect it.</p>
+            <WalletPicker onConnected={connected} />
           </>
         )}
         {problem && <p role="alert">{problem}</p>}
