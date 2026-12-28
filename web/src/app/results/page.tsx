@@ -2,9 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { Brand } from "@/app/Brand";
-import { countries, getCity, type CityId } from "@/lib/cities";
 import { longDate, shortDate } from "@/lib/fundView";
-import { aboveLimit, heightOf, isOffScale, results, split, worstShortfall, type Heatwave, type Payout } from "@/lib/results";
+import { aboveLimit, heightOf, isOffScale, results, split, townCountry, townName as name, worstShortfall, type Heatwave, type Payout, type TestTown } from "@/lib/results";
 import styles from "./results.module.css";
 
 export const metadata: Metadata = {
@@ -12,14 +11,14 @@ export const metadata: Metadata = {
   description: "Every payout our heat rule would have made in a test on past forecasts, including the false alarms and the heatwaves it missed.",
 };
 
-const { main, fresh, normalHeat } = results;
+const { main, fresh, south, normalHeat } = results;
 const groups = split(main);
 const freshGroups = split(fresh);
+const southGroups = split(south);
 
 const degrees = (value: number) => `${(value / 100).toFixed(1)}°`;
-const name = (town: CityId) => getCity(town).name;
 const count = (number: number, word: string) => `${number.toLocaleString("en")} ${word}${number === 1 ? "" : "s"}`;
-const listOf = (towns: readonly CityId[]) => new Intl.ListFormat("en-GB").format(towns.map(name));
+const listOf = (towns: readonly TestTown[]) => new Intl.ListFormat("en-GB").format(towns.map(name));
 /** Fill the page's width, with up to seven pictures in a row. */
 const columns = (pictures: number) => ({ "--columns": Math.min(pictures, 7) }) as CSSProperties;
 const range = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -97,21 +96,33 @@ export default function ResultsPage() {
       <section className={styles.group}>
         <div className={styles.intro}>
           <h2>Then we tried {fresh.towns.length} new towns</h2>
-          <p>We picked {listOf(fresh.towns)} before looking at their data, and did not change the rule. It paid {count(fresh.payouts.length, "time")} and was right {count(freshGroups.right.length, "time")}. There was {count(fresh.heatwaves.length, "heatwave")}, and {freshGroups.before.length} was paid before it began. That fits the first test, but it is far too little to prove it.</p>
+          <p>We picked {listOf(fresh.towns)} before looking at their data, and did not change the rule. It paid {count(fresh.payouts.length, "time")} and was right {count(freshGroups.right.length, "time")}. There was {count(fresh.heatwaves.length, "heatwave")}, and {freshGroups.before.length} was paid before it began. That is far too little to prove anything.</p>
           {quietTowns.length > 0 && <p>{listOf(quietTowns)} had no heatwave and no payout, so we do not know yet how the rule does there.</p>}
         </div>
         <ol className={styles.scenes} style={columns(fresh.payouts.length)}>{fresh.payouts.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}</ol>
+      </section>
+
+      <section className={styles.group}>
+        <div className={styles.intro}>
+          <h2>Then {south.towns.length} more, named before we looked</h2>
+          <p>On 29 December 2026 we published the names of {listOf(south.towns)}, and only then opened their data. The rule paid {count(south.payouts.length, "time")} and was right {count(southGroups.right.length, "time")}. There were {count(south.heatwaves.length, "heatwave")}: {southGroups.before.length} paid before they began, {southGroups.never.length} never paid.</p>
+          <p><strong>On all {fresh.towns.length + south.towns.length} new towns together, it was right {freshGroups.right.length + southGroups.right.length} times out of {fresh.payouts.length + south.payouts.length}.</strong> That is worse than in the first test, and a fairer guide to what to expect.</p>
+        </div>
+        <ol className={styles.scenes} style={columns(south.payouts.length + southGroups.never.length)}>
+          {south.payouts.map((payout) => <PayoutScene key={`${payout.town}${payout.firstDay}`} {...payout} />)}
+          {southGroups.never.map((wave) => <WaveScene key={`${wave.town}${wave.firstDay}`} {...wave} missed />)}
+        </ol>
       </section>
 
       <section className={styles.tables}>
         <p>A day exactly at the limit does not count as unusually hot. It has to be above.</p>
         <details>
           <summary>Every payout in numbers</summary>
-          <PayoutTable payouts={[...main.payouts, ...fresh.payouts]} />
+          <PayoutTable payouts={[...main.payouts, ...fresh.payouts, ...south.payouts]} />
         </details>
         <details>
           <summary>Every heatwave in numbers</summary>
-          <WaveTable waves={[...main.heatwaves, ...fresh.heatwaves]} />
+          <WaveTable waves={[...main.heatwaves, ...fresh.heatwaves, ...south.heatwaves]} />
         </details>
       </section>
 
@@ -148,7 +159,7 @@ function House({ paid }: { paid: Heatwave["paid"] }) {
   );
 }
 
-type SceneProps = { town: CityId; first: number; verdict: string; real: number[]; limit: number[]; forecast?: number[] };
+type SceneProps = { town: TestTown; first: number; verdict: string; real: number[]; limit: number[]; forecast?: number[] };
 
 /** Days as suns above or below the town's limit, which is drawn as the horizon. */
 function Scene({ town, first, verdict, real, limit, forecast }: SceneProps) {
@@ -190,7 +201,9 @@ const PayoutScene = (payout: Payout) => (
   <Scene town={payout.town} first={payout.firstDay} verdict={`${hotDays(payout)} of 3 days hot`} real={payout.real} limit={payout.limit} forecast={payout.forecast} />
 );
 
-const WaveScene = ({ town, firstDay, real, limit }: Heatwave) => <Scene town={town} first={firstDay} verdict={count(real.length, "hot day")} real={real} limit={limit} />;
+const WaveScene = ({ town, firstDay, real, limit, missed }: Heatwave & { missed?: boolean }) => (
+  <Scene town={town} first={firstDay} verdict={`${missed ? "Missed: " : ""}${count(real.length, "hot day")}`} real={real} limit={limit} />
+);
 
 function PayoutTable({ payouts }: { payouts: readonly Payout[] }) {
   return (
@@ -200,7 +213,7 @@ function PayoutTable({ payouts }: { payouts: readonly Payout[] }) {
         <tbody>
           {payouts.flatMap(({ town, firstDay, forecastDay, forecast, real, limit, right }) => real.map((high, i) => (
             <tr key={`${town}${firstDay + i}`}>
-              <td>{name(town)}, {countries[town]}</td><td>{longDate(firstDay + i)}</td><td>{shortDate(forecastDay)}</td>
+              <td>{name(town)}, {townCountry(town)}</td><td>{longDate(firstDay + i)}</td><td>{shortDate(forecastDay)}</td>
               <td>{degrees(forecast[i]!)}</td><td>{degrees(high)}</td><td>{degrees(limit[i]!)}</td><td>{high > limit[i]! ? "Yes" : "No"}</td><td>{right ? "Right" : "False alarm"}</td>
             </tr>
           )))}
@@ -220,7 +233,7 @@ function WaveTable({ waves }: { waves: readonly Heatwave[] }) {
         <tbody>
           {waves.map(({ town, firstDay, lastDay, real, paid }) => (
             <tr key={`${town}${firstDay}`}>
-              <td>{name(town)}, {countries[town]}</td><td>{longDate(firstDay)}</td><td>{longDate(lastDay)}</td><td>{real.length}</td><td>{degrees(Math.max(...real))}</td><td>{PAID[paid]}</td>
+              <td>{name(town)}, {townCountry(town)}</td><td>{longDate(firstDay)}</td><td>{longDate(lastDay)}</td><td>{real.length}</td><td>{degrees(Math.max(...real))}</td><td>{PAID[paid]}</td>
             </tr>
           ))}
         </tbody>

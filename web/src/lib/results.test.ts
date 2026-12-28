@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { heatLimits } from "./cities";
+import { heatLimits, isCityId } from "./cities";
 import { aboveLimit, heightOf, isOffScale, results, split, worstShortfall } from "./results";
 
-const tests = [results.main, results.fresh];
+const tests = [results.main, results.fresh, results.south];
 
 describe("the results data", () => {
   it("counts a payout as right when at least two of its three days were above the limit", () => {
@@ -17,7 +17,7 @@ describe("the results data", () => {
     for (const { town, forecastDay, firstDay, forecast, limit } of tests.flatMap(({ payouts }) => payouts)) {
       expect(aboveLimit(forecast, limit).every((gap) => gap > 0)).toBe(true);
       expect([2, 3, 4, 5]).toContain(firstDay - forecastDay);
-      expect(limit).toEqual(heatLimits(town, firstDay, firstDay + 2));
+      if (isCityId(town)) expect(limit).toEqual(heatLimits(town, firstDay, firstDay + 2));
     }
   });
 

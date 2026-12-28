@@ -37,5 +37,13 @@
 {"town":"katsina","forecastDay":20753,"firstDay":20757,"right":true,"forecast":[3660,3710,3735],"real":[3780,3790,3790],"limit":[3650,3650,3650]},
 {"town":"yola","forecastDay":20754,"firstDay":20759,"right":true,"forecast":[3835,3835,3785],"real":[3770,3950,3620],"limit":[3760,3770,3770]},
 {"town":"yola","forecastDay":20779,"firstDay":20784,"right":false,"forecast":[3860,3885,3835],"real":[3770,3810,3800],"limit":[3830,3830,3830]}],"heatwaves":[
-{"town":"katsina","firstDay":20754,"lastDay":20767,"paid":"before","forecast":true,"real":[3670,3690,3730,3780,3790,3790,3820,3770,3790,3750,3790,3820,3790,3720],"limit":[3660,3660,3660,3650,3650,3650,3650,3650,3650,3640,3640,3630,3630,3630]}],"firstRule":{"payouts":3,"right":2}},"normalHeat":
+{"town":"katsina","firstDay":20754,"lastDay":20767,"paid":"before","forecast":true,"real":[3670,3690,3730,3780,3790,3790,3820,3770,3790,3750,3790,3820,3790,3720],"limit":[3660,3660,3660,3650,3650,3650,3650,3650,3650,3640,3640,3630,3630,3630]}],"firstRule":{"payouts":3,"right":2}},"south":{"towns":["maun","francistown","livingstone","tete","phalaborwa","keetmanshoop"],"forecasts":950,"firstForecast":20621,"lastForecast":20803,"payouts":[
+{"town":"livingstone","forecastDay":20741,"firstDay":20746,"right":true,"forecast":[3910,3935,3985],"real":[3880,3930,4000],"limit":[3870,3870,3870]},
+{"town":"maun","forecastDay":20742,"firstDay":20747,"right":false,"forecast":[3985,4085,4035],"real":[3950,4050,3970],"limit":[3980,3980,3990]},
+{"town":"livingstone","forecastDay":20755,"firstDay":20760,"right":true,"forecast":[3910,3935,3860],"real":[3850,3890,3840],"limit":[3840,3850,3850]},
+{"town":"keetmanshoop","forecastDay":20764,"firstDay":20766,"right":true,"forecast":[3860,3960,3885],"real":[3850,3880,3920],"limit":[3850,3850,3850]},
+{"town":"francistown","forecastDay":20801,"firstDay":20805,"right":false,"forecast":[3810,3910,4010],"real":[3720,3900,3730],"limit":[3730,3730,3730]}],"heatwaves":[
+{"town":"livingstone","firstDay":20746,"lastDay":20749,"paid":"before","forecast":true,"real":[3880,3930,4000,4010],"limit":[3870,3870,3870,3870]},
+{"town":"livingstone","firstDay":20759,"lastDay":20761,"paid":"before","forecast":true,"real":[3880,3850,3890],"limit":[3850,3840,3850]},
+{"town":"tete","firstDay":20807,"lastDay":20809,"paid":"never","forecast":false,"real":[4160,4130,4080],"limit":[4080,4070,4040]}],"firstRule":{"payouts":5,"right":3}},"normalHeat":
 {"town":"baghdad","above":4500,"days":56,"of":106}}

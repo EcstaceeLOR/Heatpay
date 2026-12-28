@@ -34,10 +34,10 @@ def result(cities):
 
 
 summer = [d.date(2026, 6, 17) + one * i for i in range(106)]  # to 30 September
-out = {"main": result(SETS["season"]), "fresh": result(SETS["fresh"]),
+out = {"main": result(SETS["season"]), "fresh": result(SETS["fresh"]), "south": result(SETS["south"]),
        "normalHeat": {"town": "baghdad", "above": 4500, "days": sum(obs("Baghdad", x) > 45 for x in summer), "of": len(summer)}}
 with open("../web/src/data/results.json", "w", newline="\n") as f: f.write(json.dumps(out, separators=(",", ":")).replace('{"town"', '\n{"town"') + "\n")
-for name in ("main", "fresh"):
+for name in ("main", "fresh", "south"):
     o = out[name]; how = [e["paid"] for e in o["heatwaves"]]
     print(name, len(o["payouts"]), "payouts,", sum(p["right"] for p in o["payouts"]), "right;", len(how), "heatwaves,", how.count("before"), "paid before,", how.count("after"), "after,", how.count("never"), "never, of which", sum(e["forecast"] for e in o["heatwaves"] if e["paid"] == "never"), "held back by the wait; first rule", o["firstRule"])
 print(out["normalHeat"])

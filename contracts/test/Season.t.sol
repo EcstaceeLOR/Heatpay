@@ -24,8 +24,8 @@ contract SeasonTest is Test {
         for (uint256 i; i < cities.length; ++i) {
             total += _replay(json, cities[i]);
         }
-        assertEq(cities.length, 14);
-        assertEq(total, 21);
+        assertEq(cities.length, 20);
+        assertEq(total, 26);
     }
 
     function _replay(string memory json, string memory city) private returns (uint256 paid) {

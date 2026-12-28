@@ -5,14 +5,16 @@ Would HeatPay's rule have paid at the right time? These scripts replay archived 
 ```
 python score.py          # first test: 6 cities, weeks picked around heatwaves
 python score_season.py   # wider test: 10 cities, every available day 17 Jun to 4 Dec 2026,
-                         # then the fresh test: 4 more cities, to 11 Dec
+                         # then two tests on new towns: 4 more to 11 Dec, and 6 more to 16 Dec
 ```
 
-To download again: `python truth_season.py`, then `python fetch_season.py` (about 10 minutes, resumable). For the fresh cities: `python truth_season.py fresh`, then `python fetch_season.py 2026-06-17 2026-12-11 5400 fresh`.
+To download again: `python truth_season.py`, then `python fetch_season.py` (about 10 minutes, resumable). For the new towns: `python truth_season.py fresh`, then `python fetch_season.py 2026-06-17 2026-12-11 5400 fresh`.
 
-## A third test, planned before its data was opened
+## The third test was announced before its data was opened
 
-Six more towns in southern Africa, where it is now summer: Maun and Francistown (Botswana), Livingstone (Zambia), Tete (Mozambique), Phalaborwa (South Africa) and Keetmanshoop (Namibia). They were chosen on 29 December 2026 because they are known as hot towns, before we had seen any forecast or temperature for them. The rule stays exactly as it is, and every day from 17 June to 16 December counts. The result goes here, better or worse.
+Six more towns in southern Africa, where it is now summer: Maun and Francistown (Botswana), Livingstone (Zambia), Tete (Mozambique), Phalaborwa (South Africa) and Keetmanshoop (Namibia). They were chosen on 29 December 2026 because they are known as hot towns, before we had seen any forecast or temperature for them, and their names were published first (commit `3036ae0`). The rule stayed exactly as it was, and every day from 17 June to 16 December counted.
+
+**The result is worse than the first test.** The rule paid 5 times and was right 3 times. The two false alarms, in Maun and Francistown, each had 1 hot day out of 3. There were 3 heatwaves: 2 were paid before they began, and 1, in Tete from 20 to 22 December, was never paid. The forecasts we tested end on 16 December, so a later one might still have caught it. We count it as missed.
 
 ```
 python truth_season.py south 2026-12-23
@@ -31,6 +33,8 @@ A day is **hot** if its high is above 35°C and above the city's 95th percentile
 | Wider test, original rule | 17 | 12 | 9 of 17 |
 | Wider test, adopted rule (2-5 days, 7-day gap) | 18 | **14** | **8 of 17** (10 of 17 paid at all) |
 | Fresh test, adopted rule: Upington, Beitbridge, Katsina, Yola | 3 | 2 | 1 of 1 |
+| Third test, adopted rule: six southern towns | 5 | 3 | 2 of 3 |
+| **Both tests on new towns together** | 8 | **5** | 3 of 4 |
 
 "Correct" means at least 2 of the 3 forecast days were hot.
 
@@ -45,8 +49,8 @@ The contract is tested against them too: `python export_fixture.py` writes every
 ## Read these limits first
 
 - **It misses heatwaves:** 7 of 17 were never paid.
-- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. The fresh test, on cities chosen before seeing their data, agrees (2 of 3) but is far too small to confirm it.
-- **The southern cities are barely tested.** Upington and Beitbridge had no heatwave and no payout in this period. That shows no false alarms, not that the rule catches their heatwaves.
+- **The 2-5 day limit was chosen after seeing this data.** The reason is sound (forecast error grows with distance), but the improvement comes only from the four added cities. The original six score 8 of 12 with it. The fresh test, on cities chosen before seeing their data, agreed (2 of 3) but was far too small to confirm it. The third test did not confirm it either: 3 of 5 were right, and the older 12-day limit would have paid on the same five days. **Expect something nearer 5 of 8 than 14 of 18** until there is more data.
+- **The south is lightly tested.** Upington and Beitbridge, where funds can be opened, had no heatwave and no payout in this period. The six other southern towns had 3 heatwaves and 5 payouts.
 - **"Unusual" is not "dangerous".** Baghdad passed 45°C on 56 of 106 summer days and the rule never paid, because that is normal there. The rule covers unusual heat only.
 - Many of these cities share the same weather, so the events are not all independent.
 - Daily highs use 12:00-15:00 UTC, which suits longitudes from West Africa to Iraq only.
@@ -54,5 +58,5 @@ The contract is tested against them too: `python export_fixture.py` writes every
 
 ## Data credits
 
-- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, the contract test fixture, `web/src/data/results.json`, and `web/src/data/replay.json`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
+- Forecasts (`fc/`, `fc_season/`, `fc_fresh/`, `fc_south/`, the contract test fixture, `web/src/data/results.json`, and `web/src/data/replay.json`): derived from the [Zeus API forecasts archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts), CC BY-SA 4.0. These extracts are shared under the same licence.
 - Observed temperatures (`truth*.json`): ERA5 (Copernicus Climate Change Service) via [Open-Meteo](https://open-meteo.com/), CC BY 4.0.

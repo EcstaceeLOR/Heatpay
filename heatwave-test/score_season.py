@@ -8,10 +8,10 @@ Payout policies (all pay at most once per 3-day window):
 """
 import datetime as d, glob, json
 from rule import thresholds
-SETS = {x: list(json.load(open(f"cities_{x}.json"))) for x in ("season", "fresh")}
-T = {**json.load(open("truth_season.json")), **json.load(open("truth_fresh.json"))}; TH, _ = thresholds(T); one = d.timedelta(1)
+SETS = {x: list(json.load(open(f"cities_{x}.json"))) for x in ("season", "fresh", "south")}
+T = {c: v for x in SETS for c, v in json.load(open(f"truth_{x}.json")).items()}; TH, _ = thresholds(T); one = d.timedelta(1)
 F = {}
-for f in sorted(glob.glob("fc_season/*.json")) + sorted(glob.glob("fc_fresh/*.json")) + sorted(glob.glob("fc/*.json")):
+for f in sorted(glob.glob("fc_season/*.json")) + sorted(glob.glob("fc_fresh/*.json")) + sorted(glob.glob("fc_south/*.json")) + sorted(glob.glob("fc/*.json")):
     r = d.datetime.strptime(f[-15:-7], "%Y%m%d").date()
     for c, v in json.load(open(f)).items(): F.setdefault(c, {})[r] = [None if x is None else round(x - 273.15, 2) for x in v]  # rounded, or 39.6 can become 39.60000000000002 and count as above 39.6
 hot = lambda c, x, v: v is not None and v > TH[c][x.timetuple().tm_yday]
@@ -59,3 +59,5 @@ if __name__ == "__main__":
     report(SETS["season"])
     print("\n=== Fresh cities, chosen before looking at their data. The rule was already fixed.")
     report(SETS["fresh"])
+    print("\n=== Six southern towns, named in public before their data was opened. The rule was already fixed.")
+    report(SETS["south"])

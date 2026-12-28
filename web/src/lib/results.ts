@@ -1,9 +1,19 @@
 import data from "../data/results.json" with { type: "json" };
-import type { CityId } from "./cities.ts";
+import { countries, getCity, isCityId, type CityId } from "./cities.ts";
+
+/** Towns that were only used to test the rule. Nobody can open a fund for them. */
+const TEST_ONLY = {
+  maun: ["Maun", "Botswana"], francistown: ["Francistown", "Botswana"], livingstone: ["Livingstone", "Zambia"],
+  tete: ["Tete", "Mozambique"], phalaborwa: ["Phalaborwa", "South Africa"], keetmanshoop: ["Keetmanshoop", "Namibia"],
+} as const;
+
+export type TestTown = CityId | keyof typeof TEST_ONLY;
+export const townName = (town: TestTown): string => (isCityId(town) ? getCity(town).name : TEST_ONLY[town][0]);
+export const townCountry = (town: TestTown): string => (isCityId(town) ? countries[town] : TEST_ONLY[town][1]);
 
 /** Written by heatwave-test/export_results.py. Temperatures are in hundredths of a degree. */
 export type Payout = {
-  town: CityId;
+  town: TestTown;
   forecastDay: number;
   /** The first of the three days the rule paid for. */
   firstDay: number;
@@ -15,7 +25,7 @@ export type Payout = {
 };
 
 export type Heatwave = {
-  town: CityId;
+  town: TestTown;
   firstDay: number;
   lastDay: number;
   /** When the rule paid for it: before it began, after it began, or never. */
@@ -27,7 +37,7 @@ export type Heatwave = {
 };
 
 export type TestResult = {
-  towns: CityId[];
+  towns: TestTown[];
   forecasts: number;
   firstForecast: number;
   lastForecast: number;
@@ -41,6 +51,8 @@ type Results = {
   main: TestResult;
   /** Towns chosen before looking at their data, once the rule was fixed. */
   fresh: TestResult;
+  /** The same again, with six towns named in public before their data was opened. */
+  south: TestResult;
   normalHeat: { town: CityId; above: number; days: number; of: number };
 };
 
@@ -67,7 +79,7 @@ export function worstShortfall(payouts: readonly Payout[]): number {
 
 /** One scale for every picture on the page, so they can be compared. Leaves room for the marks at both ends. */
 const ROOM = 100;
-const gaps = [results.main, results.fresh].flatMap(({ payouts, heatwaves }) => [
+const gaps = [results.main, results.fresh, results.south].flatMap(({ payouts, heatwaves }) => [
   ...payouts.flatMap(({ forecast, real, limit }) => [...aboveLimit(forecast, limit), ...aboveLimit(real, limit)]),
   ...heatwaves.flatMap(({ real, limit }) => aboveLimit(real, limit)),
 ]);

@@ -149,7 +149,7 @@ They are also in `deployments.json`. We use this script because Foundry's `forge
 ## Known limits
 
 **About the protection**
-- It covers unusual heat, not all dangerous heat. On past forecasts, 4 of 18 payouts were false alarms and 7 heatwaves were missed. [See every result](https://heatpay-one.vercel.app/results).
+- It covers unusual heat, not all dangerous heat. On past forecasts, 4 of 18 payouts were false alarms and 7 heatwaves were missed. On ten more towns, tried after the rule was fixed, 3 of 8 payouts were false alarms. [See every result](https://heatpay-one.vercel.app/results).
 - Users trust our server to deliver Zeus's forecast honestly and on time. The key that does this can only submit forecasts, one per city per day. It cannot take money or change a fund. If no forecast arrives, nobody is paid.
 - The daily highs are public on the network, with a fingerprint of Zeus's full reply, so anyone can compare them with the [forecast archive](https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts) later.
 
@@ -157,7 +157,7 @@ They are also in `deployments.json`. We use this script because Foundry's `forge
 - The contracts have tests and our own review, but no outside audit. Do not use them with real money.
 - Wallet addresses, amounts and payments are public. Names and phone numbers stay in the organisation's browser unless it sends a link with WhatsApp, and its key stays there too: if both the browser and the saved key file are lost, unused money cannot be taken back.
 - Anyone can open a fund, so we pay the network fees only for funds with up to 100 workers, oldest first. A bigger fund still works, but someone else must send its payments.
-- The wallet that helps new organisations with fees holds little. Someone could use it up, and then new funds cannot be opened until we refill it. Funds that are already locked are not affected.
+- The wallet that helps new organisations with fees holds little. Someone could use it up, and then the site cannot open new funds or pay early until we refill it. Funds that are already locked are still paid by the morning job, which has its own wallet.
 - Alerts need a smartphone with internet, and the worker must turn them on. Text messages would reach everyone, but we do not send any yet. Without an alert, a worker is still paid.
 - Weather warnings are found by a search and compared by an AI, so they can be wrong. They never affect a payment.
 

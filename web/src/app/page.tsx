@@ -18,7 +18,8 @@ const ILO = "https://www.ilo.org/resource/news/more-workers-ever-are-losing-figh
 const CODE = "https://github.com/EcstaceeLOR/Heatpay";
 
 export default function Home() {
-  const { main } = results;
+  const { main, fresh, south } = results;
+  const newTowns = [split(fresh), split(south)].reduce((sum, group) => ({ right: sum.right + group.right.length, all: sum.all + group.right.length + group.falseAlarms.length }), { right: 0, all: 0 });
   const { right, falseAlarms, never } = split(main);
   return (
     <main>
@@ -93,6 +94,7 @@ export default function Home() {
           <li><strong>{right.length} of {main.payouts.length}</strong> payouts were right</li>
           <li><strong>{falseAlarms.length}</strong> payouts were false alarms</li>
           <li><strong>{never.length} of {main.heatwaves.length}</strong> heatwaves were missed, and nobody would have been paid</li>
+          <li><strong>{newTowns.right} of {newTowns.all}</strong> payouts were right on {fresh.towns.length + south.towns.length} new towns, tried after the rule was fixed</li>
         </ul>
       </section>
 
