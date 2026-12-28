@@ -10,6 +10,15 @@ python score_season.py   # wider test: 10 cities, every available day 17 Jun to 
 
 To download again: `python truth_season.py`, then `python fetch_season.py` (about 10 minutes, resumable). For the fresh cities: `python truth_season.py fresh`, then `python fetch_season.py 2026-06-17 2026-12-11 5400 fresh`.
 
+## A third test, planned before its data was opened
+
+Six more towns in southern Africa, where it is now summer: Maun and Francistown (Botswana), Livingstone (Zambia), Tete (Mozambique), Phalaborwa (South Africa) and Keetmanshoop (Namibia). They were chosen on 29 December 2026 because they are known as hot towns, before we had seen any forecast or temperature for them. The rule stays exactly as it is, and every day from 17 June to 16 December counts. The result goes here, better or worse.
+
+```
+python truth_season.py south 2026-12-23
+python fetch_season.py 2026-06-17 2026-12-16 5400 south
+```
+
 ## The rule
 
 A day is **hot** if its high is above 35°C and above the city's 95th percentile for that time of year (2016-2025, 15 days either side). Pay when the forecast shows **3 hot days in a row, starting 2 to 5 days ahead**. After a payout, pay again only for a hot spell that starts more than 7 days after the last paid spell ended.

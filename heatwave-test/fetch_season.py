@@ -5,7 +5,7 @@ every 3-day window starting 2-12 days ahead contains day 4, 7, 10 or 13, so thos
 and neighbours only where they are above the threshold. Unread days are stored as null.
 City/run pairs whose 10-year record for that time of year is below 34C are skipped ("cool").
 Runs already in fc/ are not downloaded again. Resumable.
-Usage: python fetch_season.py [first last [budget_seconds [season|fresh]]]
+Usage: python fetch_season.py [first last [budget_seconds [season|fresh|south]]]
 """
 import concurrent.futures as cf, datetime as d, glob, http.client, json, os, struct, sys, threading, time, urllib.parse, urllib.request
 from rule import thresholds
