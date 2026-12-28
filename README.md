@@ -102,6 +102,8 @@ Once a fund is locked, the organisation sends each worker their own link. A butt
 
 The worker opens the link and taps "Tell me when I am paid". Their phone then shows an alert when the money arrives, even with the page closed. On an iPhone they must first add the page to their home screen. A phone without internet gets the alert when it is back online.
 
+A worker's page opens in English. One tap changes it to Hausa or French, the phone remembers the choice, and the alerts follow it. Speakers of both languages have checked the wording in [workerText.ts](web/src/lib/workerText.ts) and [message.ts](web/src/lib/message.ts), so have any change checked too.
+
 If the organisation's WhatsApp is only on its phone, a code on the same screen opens the list there. The names and numbers are in the part of the link after the `#`, which browsers never send to a server.
 
 For this, a phone's own push service (Google, Apple, Mozilla or Microsoft) gives us an address for that phone. We keep it with the worker's wallet address in a private Vercel Blob store, never with a name or phone number, and delete it two weeks after the fund ends. The live site looks for workers to tell at about 04:00, 06:00 and 08:00 UTC, after the daily job ([vercel.json](web/vercel.json)). It decides from the network who has been paid, and tells each phone once. It needs `CRON_SECRET`, `ALERTS_PUBLIC_KEY` and `ALERTS_PRIVATE_KEY` (make the pair with `npx web-push generate-vapid-keys`) and a connected Blob store. Without the keys, the button does not appear.

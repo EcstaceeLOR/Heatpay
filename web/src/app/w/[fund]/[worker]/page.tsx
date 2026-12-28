@@ -9,7 +9,7 @@ import { AutoRefresh } from "@/app/AutoRefresh";
 import { quickDraft } from "@/lib/cachedDraft";
 import { completeMessage, dayPart, localeOf, moneyText, placeName } from "@/lib/message";
 import { readFund, readProof, readWorker } from "@/lib/readFund";
-import { availableLanguages, chooseLanguage, LANGUAGE_COOKIE, workerText } from "@/lib/workerText";
+import { chooseLanguage, LANGUAGE_COOKIE, LANGUAGES, workerText } from "@/lib/workerText";
 import { viewWorker } from "@/lib/workerView";
 import { Alerts } from "./Alerts";
 import { Languages } from "./Languages";
@@ -50,7 +50,6 @@ export default async function WorkerPage({ params, searchParams }: Props) {
   const { state, days, payout } = viewWorker(fund, place.index, place.held);
   const text = workerText[language];
   const locale = localeOf(language);
-  const languages = availableLanguages();
   const money = moneyText(fund.amountPerWorker, language);
   const title = state === "paid" ? money[0]!.toUpperCase() + money.slice(1) : text.states[state].title;
   const message = state === "paid"
@@ -63,7 +62,7 @@ export default async function WorkerPage({ params, searchParams }: Props) {
   return (
     <main className={`${styles.page} ${language === "ha" ? `${hausaFont.variable} ${styles.hausa}` : ""}`} lang={language}>
       {state === "onTheWay" && <AutoRefresh seconds={15} />}
-      {languages.length > 1 && <Languages languages={languages.map((id) => ({ id, name: workerText[id].name }))} current={language} cookie={LANGUAGE_COOKIE} />}
+      <Languages languages={LANGUAGES.map((id) => ({ id, name: workerText[id].name }))} current={language} cookie={LANGUAGE_COOKIE} />
       <Scene />
       <div className={styles.body}>
         <h1>{title}</h1>

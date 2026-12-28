@@ -61,7 +61,8 @@ export function alertPath(fundId: number, worker: Address, endpoint: string): st
 
 /**
  * Sign a phone up for a worker's payments. It first gets a message saying so: that shows the worker
- * what to expect, and nothing is stored for a phone that does not take messages.
+ * what to expect, and nothing is stored for a phone that does not take messages. A phone that is
+ * signed up already only changes its language.
  */
 export async function signUp(
   { fundId, worker, subscription, language }: { fundId: number; worker: Address; subscription: Subscription; language: Language },
@@ -72,11 +73,17 @@ export async function signUp(
   if (!fund || !place) return "unknown";
   const { state, payout } = viewWorker(fund, place.index, place.held);
   if (state === "ended") return "ended";
+  const path = alertPath(fundId, worker, subscription.endpoint);
+  const known = await store.read(path);
+  if (known) {
+    if (known.language !== language) await store.save(path, { ...known, language });
+    return "on";
+  }
   const { welcomeTitle, welcomeBody } = workerText[language].alerts;
   const welcome = { title: welcomeTitle, body: welcomeBody, url: pageOf(fundId, worker), tag: `${fundId}-on`, lang: language };
   if ((await push(subscription, welcome, DAY)) === "gone") return "refused";
   // Someone paid already is looking at the news, so only tell them about the next time.
-  await store.save(alertPath(fundId, worker, subscription.endpoint), { subscription, language, seen: state === "paid" ? payout! : 0 });
+  await store.save(path, { subscription, language, seen: state === "paid" ? payout! : 0 });
   return "on";
 }
 

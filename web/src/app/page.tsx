@@ -75,6 +75,7 @@ export default function Home() {
           <p>Each worker gets their own page, sent by the organisation on WhatsApp or any other way. There is no account to make and no form to fill in.</p>
           <dl>
             <div><dt>One tap for alerts</dt><dd>Their phone then tells them when they are paid, even with the page closed.</dd></div>
+            <div><dt>English, Hausa or French</dt><dd>The page opens in English. One tap changes it, and the alerts change with it.</dd></div>
             <div><dt>A message they can hear</dt><dd>A button reads the page aloud, for anyone who would rather listen.</dd></div>
             <div><dt>Money in their own wallet</dt><dd>It goes straight to them. Nobody in between can hold it back.</dd></div>
           </dl>

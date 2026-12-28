@@ -41,6 +41,19 @@ describe("signing up", () => {
     expect(files.get(alertPath(7, ann, phone("ann").endpoint))).toMatchObject({ seen: 0, language: "en" });
   });
 
+  it("changes the language of a phone it knows, without another first alert or repeated news", async () => {
+    const switchTo = (language: "ha" | "fr") => signUp({ fundId: 7, worker: ann, subscription: phone("ann"), language }, tools);
+    await join(ann, "ann");
+    expect(await switchTo("fr")).toBe("on");
+    fund = { ...base, ...paid() };
+    expect(await sendAlerts(tools)).toMatchObject({ sent: 1 });
+    expect(push.mock.calls[1]![1]).toMatchObject({ title: "Vous avez été payé. Restez chez vous", lang: "fr" });
+    await switchTo("ha");
+    expect(await sendAlerts(tools)).toMatchObject({ sent: 0 });
+    expect(push).toHaveBeenCalledTimes(2);
+    expect([...files.values()]).toMatchObject([{ seen: 1, language: "ha" }]);
+  });
+
   it("stores nothing for a stranger, an ended fund or a phone that takes no messages", async () => {
     expect(await join("0x00000000000000000000000000000000000000c3", "c")).toBe("unknown");
     push.mockResolvedValue("gone");
@@ -103,6 +116,7 @@ describe("sending", () => {
 
   it("says nothing once the heat is over, opens no files then, and deletes them after the fund", async () => {
     await join(ann, "ann");
+    vi.mocked(tools.store.read).mockClear();
     fund = { ...base, ...paid(2, TODAY - 3) };
     expect(await sendAlerts(tools)).toMatchObject({ sent: 0 });
     expect(tools.store.read).not.toHaveBeenCalled();

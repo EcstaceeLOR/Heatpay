@@ -1,19 +1,14 @@
 import type { Language } from "./message.ts";
 import type { WorkerState } from "./workerView.ts";
 
-/** Only languages a speaker has checked are shown to workers. Add "fr" and "ha" once they are. */
-const CHECKED: Language[] = ["en"];
-const ALL: Language[] = ["en", "ha", "fr"];
+/** What a worker can choose from. Speakers have checked the wording below, so have any change checked too. */
+export const LANGUAGES: Language[] = ["en", "ha", "fr"];
 
 export const LANGUAGE_COOKIE = "language";
 
-export function availableLanguages(): Language[] {
-  return process.env.NODE_ENV === "production" ? CHECKED : ALL;
-}
-
 /** English, unless the worker has just chosen another language or chose one before. */
-export function chooseLanguage(asked: unknown, remembered: unknown, available = availableLanguages()): Language {
-  const known = (choice: unknown) => available.find((language) => language === choice);
+export function chooseLanguage(asked: unknown, remembered: unknown): Language {
+  const known = (choice: unknown) => LANGUAGES.find((language) => language === choice);
   return known(asked) ?? known(remembered) ?? "en";
 }
 

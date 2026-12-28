@@ -17,18 +17,20 @@ export function Alerts({ fund, worker, publicKey, language, text }: Props) {
   const key = `heatpay:alerts:${fund}:${worker.toLowerCase()}`;
   useEffect(() => {
     let current = true;
-    statusNow(key).then((now) => current && setStatus(now), () => current && setStatus("unsupported"));
+    statusNow(key).then((now) => {
+      if (current) setStatus(now);
+      // Alerts follow the language the worker now reads. If this fails, it is tried when the page next opens.
+      if (now === "on" && localStorage.getItem(key) !== language) signUp({ key, fund, worker, publicKey, language }).catch(console.warn);
+    }, () => current && setStatus("unsupported"));
     return () => { current = false; };
-  }, [key]);
+  }, [key, fund, worker, publicKey, language]);
 
   const turnOn = async () => {
     setStatus("working");
     try {
       const answer = await Notification.requestPermission();
       if (answer !== "granted") return setStatus(answer === "denied" ? "blocked" : "off");
-      const subscription = await subscribe(publicKey);
-      await ask("POST", { fund, worker, language, subscription: subscription.toJSON() });
-      localStorage.setItem(key, "on");
+      await signUp({ key, fund, worker, publicKey, language });
       setStatus("on");
     } catch (error) {
       console.warn(error);
@@ -65,6 +67,12 @@ export function Alerts({ fund, worker, publicKey, language, text }: Props) {
       {status === "failed" && <p role="alert">{text.failed}</p>}
     </>
   );
+}
+
+async function signUp({ key, fund, worker, publicKey, language }: Omit<Props, "text"> & { key: string }) {
+  const subscription = await subscribe(publicKey);
+  await ask("POST", { fund, worker, language, subscription: subscription.toJSON() });
+  localStorage.setItem(key, language);
 }
 
 async function statusNow(key: string): Promise<Status> {

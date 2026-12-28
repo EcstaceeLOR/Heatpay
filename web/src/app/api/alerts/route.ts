@@ -3,7 +3,7 @@ import { alertPath, readSubscription, sendAlerts, signUp } from "@/lib/alerts";
 import { alertTools } from "@/lib/alertTools";
 import { rateLimit } from "@/lib/gas";
 import { isTimer } from "@/lib/startDailyJob";
-import { availableLanguages } from "@/lib/workerText";
+import { LANGUAGES } from "@/lib/workerText";
 
 export const dynamic = "force-dynamic";
 /** Seconds. A run with many workers to tell can take a while. */
@@ -27,7 +27,7 @@ export async function POST(request: Request): Promise<Response> {
   const { fundId, worker, body } = asked;
   const subscription = readSubscription(body.subscription);
   if (!subscription) return answer(400, "This phone's alert details were not complete.");
-  const language = availableLanguages().find((known) => known === body.language) ?? "en";
+  const language = LANGUAGES.find((known) => known === body.language) ?? "en";
   try {
     const result = await signUp({ fundId, worker, subscription, language }, alertTools);
     if (result === "on") return answer(200, "Alerts are on.");
