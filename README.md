@@ -6,6 +6,8 @@ An NGO or cooperative locks money in a fund, sets a heat rule for a city and add
 
 **See it live: [heatpay-one.vercel.app](https://heatpay-one.vercel.app)**. It runs on Bittensor's EVM test network, with test money only. Start with the [replay of a real heatwave](https://heatpay-one.vercel.app/replay) or [how often the rule was right](https://heatpay-one.vercel.app/results).
 
+**First payout from a live forecast: 28 December 2026.** That morning's Zeus forecast for Beitbridge, Zimbabwe, showed three days above the town's limit, starting on 30 December. The contract unlocked the money and paid all 20 (made-up) workers 36 seconds after the forecast was sent. [See the fund and its transactions](https://heatpay-one.vercel.app/funds/2). Whether the heat really comes is not known yet, and we will report it either way.
+
 What is still to do is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
 
 ## Set up
