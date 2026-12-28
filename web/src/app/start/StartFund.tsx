@@ -83,6 +83,7 @@ function Form({ today }: { today: number }) {
           <p>In {name} today, a day is unusually hot above <strong>{(limit / 100).toFixed(1)}°C</strong>. This limit follows the season and is never below 35°C.</p>
           <p>When the forecast shows <strong>three such days in a row</strong>, starting 2 to 5 days ahead, every worker is paid once for that heatwave.</p>
           <p>This covers <strong>unusual</strong> heat, not all dangerous heat. In a hot season, normal days can still harm people and will not be paid.</p>
+          <p>You are trusting HeatPay to deliver each day&apos;s Zeus forecast honestly. After that, the contract decides.</p>
         </div>
       </section>
 

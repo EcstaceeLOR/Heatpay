@@ -9,7 +9,7 @@ const TODAY = 20_815;
 const HASH = "0xabc" as Hex;
 
 /** A pretend contract with the same bookkeeping as the real one. */
-function setup(cities: (CityId | "unknown")[], hot: CityId[] = [], workers = 150n) {
+function setup(cities: (CityId | "unknown")[], hot: CityId[] = [], workers = 90n) {
   const funds: Fund[] = cities.map((city, i) => ({
     id: BigInt(i + 1), active: true, endDay: TODAY + 10, amountPerWorker: 10n, balance: 9_999n, payoutCount: 0, workers,
     city: city === "unknown" ? "0x1234" : cityKey(city),
@@ -30,7 +30,7 @@ function setup(cities: (CityId | "unknown")[], hot: CityId[] = [], workers = 150
     trigger: vi.fn(async (id: bigint) => (funds[Number(id) - 1]!.payoutCount++, HASH)),
     payWorkers: vi.fn(async (id: bigint, n: number) => {
       const key = `${id}/${n}`;
-      const next = (done.get(key) ?? 0n) + 100n;
+      const next = (done.get(key) ?? 0n) + 50n;
       done.set(key, next > workers ? workers : next);
       return HASH;
     }),
@@ -53,7 +53,7 @@ describe("runDaily", () => {
     expect(chain.submitForecast).toHaveBeenCalledExactlyOnceWith(cityKey("beitbridge"), TODAY, [4000, 4000, 4000, 3000, 3000, 3000], HASH);
     expect(chain.trigger).toHaveBeenCalledExactlyOnceWith(1n);
     expect(chain.payWorkers).toHaveBeenCalledTimes(2);
-    expect(done.get("1/1")).toBe(150n);
+    expect(done.get("1/1")).toBe(90n);
   });
 
   it("pays everyone with Desearch and Chutes switched off, and never calls them", async () => {
@@ -62,7 +62,7 @@ describe("runDaily", () => {
     const network = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("switched off"));
     const { job, done } = setup(["beitbridge"], ["beitbridge"]);
     expect(await runDaily(job)).toEqual([]);
-    expect(done.get("1/1")).toBe(150n);
+    expect(done.get("1/1")).toBe(90n);
     expect(network).not.toHaveBeenCalled();
     network.mockRestore();
     vi.unstubAllEnvs();
@@ -83,7 +83,7 @@ describe("runDaily", () => {
     chain[step].mockRejectedValueOnce(new Error("connection lost"));
     expect((await runDaily(job))[0]).toContain("connection lost");
     expect(await runDaily(job)).toEqual([]);
-    expect(done.get("1/1")).toBe(150n);
+    expect(done.get("1/1")).toBe(90n);
     expect(done.size).toBe(1);
   });
 
@@ -96,7 +96,7 @@ describe("runDaily", () => {
     });
     expect(await runDaily(job)).toHaveLength(1);
     expect(chain.trigger).toHaveBeenCalledTimes(1);
-    expect(done.get("1/1")).toBe(150n);
+    expect(done.get("1/1")).toBe(90n);
   });
 
   it("keeps the forecast before submitting it", async () => {
@@ -134,13 +134,35 @@ describe("runDaily", () => {
   it("still pays, but reports it, when the wallet is running low on fees", async () => {
     // The fund in an unknown city gets no forecasts, so it can never cost anything.
     const { chain, job, done } = setup(["beitbridge", "unknown"], ["beitbridge"]);
-    // One payout to 150 workers and three more forecasts, at 10 gwei.
-    const needed = (130_000n + 150n * 80_000n + 3n * 110_000n) * 10n ** 10n;
-    chain.fees.mockResolvedValueOnce({ balance: needed - 1n, gasPrice: 10n ** 10n });
+    // One payout to 90 workers and three more forecasts, at 10 gwei.
+    const needed = (130_000n + 90n * 80_000n + 3n * 110_000n) * 10n ** 10n;
+    chain.fees.mockResolvedValue({ balance: needed - 1n, gasPrice: 10n ** 10n });
     expect(await runDaily(job)).toEqual(["network fees: the forecast wallet is running low. Send it some test TAO."]);
-    expect(done.get("1/1")).toBe(150n);
-    chain.fees.mockResolvedValueOnce({ balance: needed, gasPrice: 10n ** 10n });
+    expect(done.get("1/1")).toBe(90n);
+    chain.fees.mockResolvedValue({ balance: needed, gasPrice: 10n ** 10n });
     expect(await runDaily(job)).toEqual([]);
+  });
+
+  it("does not pay the fees for a fund bigger than our site accepts, even once someone else has triggered it", async () => {
+    const { chain, job, funds } = setup(["beitbridge", "tunis"], ["beitbridge", "tunis"]);
+    funds[0]!.workers = 5_000n;
+    funds[0]!.payoutCount = 1;
+    expect(await runDaily(job)).toEqual([]);
+    expect(job.forecast.mock.calls).toEqual([["tunis"]]);
+    expect(chain.trigger).toHaveBeenCalledExactlyOnceWith(2n);
+    expect(chain.payWorkers.mock.calls.every(([id]) => id === 2n)).toBe(true);
+  });
+
+  it("locks in a payout but keeps the money for forecasts, then pays once topped up", async () => {
+    const { chain, job, done } = setup(["beitbridge"], ["beitbridge"]);
+    chain.fees.mockResolvedValue({ balance: (130_000n + 3n * 110_000n) * 10n ** 10n, gasPrice: 10n ** 10n });
+    const problems = await runDaily(job);
+    expect(problems.at(-1)).toBe("fund 1 payments: the forecast wallet has too little for this. Send it some test TAO.");
+    expect(chain.trigger).toHaveBeenCalledTimes(1);
+    expect(chain.payWorkers).not.toHaveBeenCalled();
+    chain.fees.mockResolvedValue({ balance: 10n ** 18n, gasPrice: 10n ** 10n });
+    expect(await runDaily(job)).toEqual([]);
+    expect(done.get("1/1")).toBe(90n);
   });
 
   it("sends nothing in a dry run", async () => {

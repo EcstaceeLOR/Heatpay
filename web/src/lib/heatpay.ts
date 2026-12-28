@@ -77,14 +77,16 @@ export function connectHeatPay(address: Address, rpcUrl: string, account: Accoun
     today: async () => Number(await reader.readContract({ ...contract, functionName: "today" })),
     async funds() {
       const count = await reader.readContract({ ...contract, functionName: "fundCount" });
-      const funds: Fund[] = [];
-      for (let id = 1n; id <= count; id++) {
+      const read = async (id: bigint): Promise<Fund> => {
         const [fund, workers] = await Promise.all([
           reader.readContract({ ...contract, functionName: "getFund", args: [id] }),
           reader.readContract({ ...contract, functionName: "workerCount", args: [id] }),
         ]);
-        funds.push({ ...fund, id, workers, active: fund.status === 2 });
-      }
+        return { ...fund, id, workers, active: fund.status === 2 };
+      };
+      const funds: Fund[] = [];
+      const ids = Array.from({ length: Number(count) }, (_, i) => BigInt(i + 1));
+      while (ids.length > 0) funds.push(...(await Promise.all(ids.splice(0, 10).map(read))));
       return funds;
     },
     latestForecastDay: async (city) => (await reader.readContract({ ...contract, functionName: "getLatestForecast", args: [city] })).day,

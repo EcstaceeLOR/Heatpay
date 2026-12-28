@@ -21,7 +21,7 @@ async function load({ params }: Props): Promise<FundReading> {
 }
 
 /** The funds we opened ourselves, with made-up workers. */
-const DEMO_FUNDS = [1, 2];
+const DEMO_FUNDS = [1, 2, 3];
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   // A network failure is shown by the page itself, not by its title.

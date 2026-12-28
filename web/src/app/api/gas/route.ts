@@ -11,7 +11,7 @@ import { MAX_WORKERS } from "@/lib/workerList";
  */
 const HOUR = 3_600_000;
 /** Each server counts its own visitors. The limit for everyone together is in `sendGas`. */
-const perVisitor = rateLimit(8, HOUR);
+const perVisitor = rateLimit(4, HOUR);
 
 /** One payment at a time on this server, so two rarely want the same place in the wallet's queue. */
 let queue: Promise<unknown> = Promise.resolve();
