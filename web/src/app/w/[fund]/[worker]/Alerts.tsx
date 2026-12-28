@@ -50,7 +50,6 @@ export function Alerts({ fund, worker, publicKey, language, text }: Props) {
     }
   };
 
-  if (status === "checking") return null;
   if (status === "blocked" || status === "iphone" || status === "unsupported") return <p className={styles.alertNote}>{text[status]}</p>;
   if (status === "on") {
     return (
@@ -62,7 +61,7 @@ export function Alerts({ fund, worker, publicKey, language, text }: Props) {
   }
   return (
     <>
-      <button className={styles.alert} disabled={status === "working"} onClick={turnOn}>{status === "working" ? text.working : text.button}</button>
+      <button className={styles.alert} disabled={status === "working" || status === "checking"} onClick={turnOn}>{status === "working" ? text.working : text.button}</button>
       {status === "failed" && <p role="alert">{text.failed}</p>}
     </>
   );
