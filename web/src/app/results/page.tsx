@@ -117,7 +117,7 @@ export default function ResultsPage() {
       <footer className={styles.foot}>
         <p><a href="https://www.zeussubnet.com/">Powered by Zeus</a>. Forecasts: <a href="https://huggingface.co/datasets/orpheus-zeus/Zeus-API-forecasts">Zeus API forecasts archive</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. We turned them into daily highs, and share ours under the same licence.</p>
         <p>Real temperatures: ERA5 from the Copernicus Climate Change Service, through <a href="https://open-meteo.com/">Open-Meteo</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-        <p>You can <a href="https://github.com/EcstaceeLOR/Heatpay/tree/main/heatwave-test">run this test yourself</a>. This page is made from its output.</p>
+        <p>This page is made directly from the output of our test. No figure is typed in by hand.</p>
       </footer>
     </main>
   );
