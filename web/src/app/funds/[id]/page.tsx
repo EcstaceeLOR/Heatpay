@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense } from "react";
+import { Suspense, type CSSProperties } from "react";
 import { heatPayAddress } from "@/lib/chain";
 import { cachedWarnings } from "@/lib/cachedWarnings";
-import { daysToCompare, dollars, longDate, shortDate, townName, viewFund, type FundReading, type FundView } from "@/lib/fundView";
+import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
 import { readFund, readProof } from "@/lib/readFund";
 import { AutoRefresh } from "@/app/AutoRefresh";
-import { Week } from "@/app/Week";
 import styles from "./fund.module.css";
 import { TakeBack } from "./TakeBack";
 
@@ -109,6 +108,55 @@ function explain(fund: FundReading, { state }: FundView): string {
     case "waiting": return source;
     case "calm": return forecast?.day === today ? "Today's forecast is in, and no payment is due." : source;
   }
+}
+
+function Week({ fund, view }: { fund: FundReading; view: FundView }) {
+  const { payout, days } = view;
+  const height = heightScale(days);
+  const done = payout?.workersDone ?? 0;
+  const finished = payout !== null && done >= fund.workers;
+  return (
+    <div className={styles.week}>
+      <div className={styles.today} data-paid={finished}>
+        <p><strong>Today</strong><br />{weekday(fund.today)} {shortDate(fund.today)}</p>
+        <p><span className={styles.count}>{done}</span>of {fund.workers} workers {payout ? "paid" : "paid. None due"}</p>
+      </div>
+      {days.length > 0 ? (
+        <ol className={styles.days}>
+          {days.map((column) => <Day key={column.day} {...column} height={height} />)}
+        </ol>
+      ) : (
+        <p className={styles.emptyWeek}>The coming days appear here when the next forecast arrives.</p>
+      )}
+    </div>
+  );
+}
+
+function Day({ day, high, limit, hot, height }: DayColumn & { height: (value: number) => number }) {
+  if (high === null) {
+    return (
+      <li className={styles.skipped}>
+        <strong>{weekday(day)}</strong>
+        <span>{shortDate(day)}</span>
+        <span>Payments need 2 days&apos; notice</span>
+      </li>
+    );
+  }
+  const over = hot && limit !== null ? high - limit : 0;
+  const level = !hot ? 0 : over >= 250 ? 3 : over >= 100 ? 2 : 1;
+  const style = { "--high": `${height(high)}%`, "--limit": limit === null ? undefined : `${height(limit)}%` } as CSSProperties;
+  return (
+    <li className={styles.day} data-level={level} style={style}>
+      <span className={styles.bar} />
+      {limit !== null && <span className={styles.limit} />}
+      <span className={styles.label}>
+        <span className={styles.high}>{degrees(high)}</span>
+        <strong>{weekday(day)}</strong>
+        <span>{shortDate(day)}</span>
+        <span>{limit === null ? "Outside the fund" : `Limit ${degrees(limit)}`}</span>
+      </span>
+    </li>
+  );
 }
 
 const clock = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });

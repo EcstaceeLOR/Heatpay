@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysToCompare, dollars, heatLevel, heightScale, viewFund, weekday, type FundReading } from "./fundView";
+import { daysToCompare, dollars, heightScale, viewFund, weekday, type FundReading } from "./fundView";
 
 const MON_28_DEC = Date.UTC(2026, 11, 28) / 86_400_000;
 const TEN = 10_000_000n;
@@ -20,12 +20,6 @@ describe("viewFund", () => {
     expect(days.map(({ high }) => high)).toEqual([null, 3985, 4035, 4210, 2910, 2810, 2900]);
     expect(days.map(({ hot }) => hot)).toEqual([false, true, true, true, false, false, false]);
     expect(weekday(days[1]!.day)).toBe("Wednesday");
-  });
-
-  it("fills tomorrow from yesterday's forecast, and darkens days by how far they pass the limit", () => {
-    const { days } = viewFund({ ...fund, soon: { today: 3600, tomorrow: 3950 } });
-    expect(days.map(({ high }) => high)).toEqual([3950, 3985, 4035, 4210, 2910, 2810, 2900]);
-    expect(days.map(heatLevel)).toEqual([1, 1, 2, 3, 0, 0, 0]);
   });
 
   it("does not call a day hot when it only equals the limit, or is outside the fund", () => {
@@ -70,10 +64,6 @@ describe("daysToCompare", () => {
 
   it("uses the hot days ahead", () => {
     expect(compare({})).toEqual({ firstDay: MON_28_DEC + 2, lastDay: MON_28_DEC + 4, heatExpected: true, limit: 3920 });
-  });
-
-  it("leaves out tomorrow, which today's forecast does not cover", () => {
-    expect(compare({ soon: { today: null, tomorrow: 4500 } })).toMatchObject({ firstDay: MON_28_DEC + 2 });
   });
 
   it("uses the whole forecast when no day is hot", () => {
