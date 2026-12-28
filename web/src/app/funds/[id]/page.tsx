@@ -53,7 +53,7 @@ export default async function FundPage(props: Props) {
 
       <Week fund={fund} view={view} />
 
-      {moving && fund.workers <= MOST_WORKERS_NOW && <PayNow fundId={fund.id} />}
+      {moving && fund.workers <= MOST_WORKERS_NOW && <PayNow fundId={fund.id} started={view.state === "paying"} />}
 
       <section className={styles.money} aria-label="Money">
         <p><strong>{dollars(view.left)}</strong> test dollars in the fund</p>

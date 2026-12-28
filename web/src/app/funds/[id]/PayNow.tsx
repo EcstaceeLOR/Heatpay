@@ -5,7 +5,7 @@ import { useState } from "react";
 import styles from "./fund.module.css";
 
 /** For a fund whose rule is met now, so nobody has to wait for our morning check. */
-export function PayNow({ fundId }: { fundId: number }) {
+export function PayNow({ fundId, started }: { fundId: number; started: boolean }) {
   const router = useRouter();
   const [working, setWorking] = useState(false);
   const [problem, setProblem] = useState("");
@@ -23,11 +23,13 @@ export function PayNow({ fundId }: { fundId: number }) {
   };
   return (
     <section className={styles.takeBack}>
-      <h2>The workers can be paid now</h2>
+      <h2>{started ? "The workers are being paid" : "The workers can be paid now"}</h2>
       <div>
-        <p>Anyone can ask for this, and the contract checks the rule. Make sure your workers have opened their links first, so their phones can tell them.</p>
-        <button disabled={working} onClick={press}>{working ? "Paying. This takes about a minute…" : "Pay the workers now"}</button>
-        <p>If nobody presses this, our check tomorrow morning decides, with a new forecast.</p>
+        <p>{started
+          ? "The money is unlocked and set aside for them. This usually takes about a minute, and this page updates by itself."
+          : "Anyone can ask for this, and the contract checks the rule. Make sure your workers have opened their links first, so their phones can tell them."}</p>
+        <button disabled={working} onClick={press}>{working ? "Paying. This takes about a minute…" : started ? "Carry on paying" : "Pay the workers now"}</button>
+        <p>{started ? "Press this only if nothing changes for a few minutes. Nobody can be paid twice." : "If nobody presses this, our check tomorrow morning decides, with a new forecast."}</p>
         {problem && <p role="alert">{problem}</p>}
       </div>
     </section>

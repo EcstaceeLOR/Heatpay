@@ -33,11 +33,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!perVisitor(request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown")) return answer(429, "Too many tries. Please wait an hour.");
 
   try {
-    const turn = queue.then(async () => {
-      const fund = await readFund(id as number);
-      if (!fund || fund.status !== "active") return "nothing";
+    const turn = queue.then(() => {
       const rpc = process.env.BITTENSOR_RPC_URL?.trim() || bittensorTestnet.rpcUrls.default.http[0]!;
-      return payNow(fund, connectHeatPay(heatPayAddress, rpc, privateKeyToAccount(key as Hex)));
+      return payNow(() => readFund(id as number), connectHeatPay(heatPayAddress, rpc, privateKeyToAccount(key as Hex)));
     });
     queue = turn.catch(() => {});
     const result = await turn;
