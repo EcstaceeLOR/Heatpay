@@ -125,7 +125,7 @@ function Week({ fund, view }: { fund: FundReading; view: FundView }) {
     <div className={styles.week}>
       <div className={styles.today} data-paid={finished}>
         <p><strong>Today</strong><br />{weekday(fund.today)} {shortDate(fund.today)}</p>
-        <p><span className={styles.count}>{done}</span>of {fund.workers} workers {payout ? "paid" : "paid. None due"}</p>
+        <p><span className={styles.count}>{done}</span>of {fund.workers} workers {payout ? "paid" : view.state === "due" || view.state === "short" ? "paid so far" : "paid. None due"}</p>
       </div>
       {days.length > 0 ? (
         <Days days={days} />
