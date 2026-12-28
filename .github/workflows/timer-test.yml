@@ -1,0 +1,15 @@
+name: Timer test
+
+# Short-lived: shows whether GitHub starts scheduled jobs in this project. It uses no keys.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions: {}
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: date -u
