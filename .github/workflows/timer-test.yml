@@ -3,7 +3,7 @@ name: Timer test
 # Short-lived: shows whether GitHub starts scheduled jobs in this project. It uses no keys.
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/10 7-23 28 12 *" # Only on 28 December, so it cannot run on if forgotten.
 
 permissions: {}
 
