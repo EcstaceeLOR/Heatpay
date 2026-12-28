@@ -10,6 +10,21 @@ An NGO or cooperative locks money in a fund, sets a heat rule for a city and add
 
 What is still to do is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
 
+## How it works
+
+1. An organisation picks a town, an amount for each worker and an end date, adds the workers' wallet addresses, and locks the money. After that nobody can change the rule, the amount or the list.
+2. Every morning our job reads that day's forecast from Zeus. It sends the town's daily highs to the contract, with a fingerprint of the full reply.
+3. The contract applies the rule itself: three days in a row above the town's limit, starting 2 to 5 days ahead. The limit is 35°C, or the hottest 5% of days for that time of year if that is higher (2016 to 2025).
+4. If the rule is met, the contract pays every worker the same amount, up to 100 in one transaction. Our job asks for this at once, but anyone can.
+5. Each worker's phone tells them that the money has arrived and which days to stay home.
+
+| Part of Bittensor | What it does here | If it fails | Code |
+|---|---|---|---|
+| **Zeus** (subnet 18) | Gives the forecast. Nothing else can release money. | No payment until a forecast arrives. The job tries several times each morning. | [zeus.ts](web/src/lib/zeus.ts), [daily.ts](web/src/lib/daily.ts) |
+| **Desearch** (subnet 22) | Finds warnings from national weather services, and local news, about the same days. Each fund's page links to them. | Payments are not affected. | [warnings.ts](web/src/lib/warnings.ts) |
+| **Chutes** (subnet 64) | Runs the AI that compares those warnings with the forecast, and words the worker's message in English. Our code fills in the amount, town and days, and checks the wording. | Workers read a fixed message. Payments are not affected. | [warnings.ts](web/src/lib/warnings.ts), [message.ts](web/src/lib/message.ts) |
+| **EVM test network** (chain 945) | Holds the money, checks the rule and pays. | Nothing moves until it is back. | [HeatPay.sol](contracts/src/HeatPay.sol), [HeatRule.sol](contracts/src/HeatRule.sol) |
+
 ## Set up
 
 You need [Node.js](https://nodejs.org) 24 and [Foundry](https://getfoundry.sh).
