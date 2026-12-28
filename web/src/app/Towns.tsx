@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { Top } from "./Top";
-import styles from "./home.module.css";
 
 type Props = { towns: { fund: number; name: string; screen: ReactNode }[] };
 

@@ -46,11 +46,9 @@ async function Live() {
   const happening = ({ view }: { view: FundView }) => Number(HAPPENING.includes(view.state));
   const funds = live.funds.map((fund) => ({ fund, view: viewFund(fund) })).sort((a, b) => happening(b) - happening(a));
   const readAt = clock.format(live.readAt);
-  // An older reading is already being replaced, so look again soon.
-  const old = Date.now() - live.readAt > 90_000;
   return (
     <>
-      <AutoRefresh key={String(old)} seconds={old ? 5 : 60} />
+      <AutoRefresh key={String(live.old)} seconds={live.old ? 5 : 60} />
       <Towns towns={funds.map(({ fund, view }) => ({ fund: fund.id, name: townName(fund), screen: <Town fund={fund} view={view} readAt={readAt} /> }))} />
     </>
   );
