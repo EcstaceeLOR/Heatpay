@@ -5,7 +5,7 @@ import { PlainError } from "./explainError.ts";
 import { GAS_PRICE, GAS_TO_REFUND, gasToOpenFund } from "./gas.ts";
 import { heatPayAbi, testDollarAbi } from "./heatpay.ts";
 import { withTimeLimit, type FundChain } from "./openFund.ts";
-import { shortAddress, useTestNetwork, type OwnWallet } from "./ownWallet.ts";
+import { shortAddress, goToTestNetwork, type OwnWallet } from "./ownWallet.ts";
 
 /** A step normally takes one or two blocks of 12 seconds. */
 const RECEIPT_LIMIT = 75_000;
@@ -27,7 +27,7 @@ export const connectOrganisation = (key: Hex): FundChain => connect(privateKeyTo
  */
 export function connectWallet({ address, provider }: OwnWallet, onAsking: (asking: boolean) => void): FundChain {
   return connect({ address, type: "json-rpc" }, custom(provider, { retryCount: 0 }), PERSON_LIMIT, async (send) => {
-    await useTestNetwork(provider);
+    await goToTestNetwork(provider);
     const [current] = await createWalletClient({ transport: custom(provider) }).requestAddresses();
     if (current?.toLowerCase() !== address.toLowerCase()) throw new PlainError(`Choose the wallet ${shortAddress(address)} in your wallet app, then carry on.`);
     onAsking(true);

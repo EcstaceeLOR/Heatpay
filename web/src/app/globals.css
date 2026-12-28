@@ -51,3 +51,9 @@ a {
   outline: 3px solid currentColor;
   outline-offset: 3px;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

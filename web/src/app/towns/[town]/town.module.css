@@ -1,0 +1,126 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 16px var(--gutter) 0;
+}
+
+.head {
+  display: grid;
+  gap: 12px;
+  padding: 16px var(--gutter) 28px;
+  font-size: 18px;
+}
+
+.week {
+  display: grid;
+  grid-template-columns: minmax(200px, 1.3fr) 6fr;
+  min-height: 440px;
+  background: var(--haze);
+}
+
+.today {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 20px 24px var(--gutter);
+  background: var(--maroon);
+  color: #fff;
+  font-size: 18px;
+}
+
+.limit {
+  display: block;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(40px, 4.4vw, 56px);
+  line-height: 1.2;
+}
+
+.empty {
+  align-self: center;
+  max-width: 34em;
+  padding: 24px var(--gutter);
+  font-size: 18px;
+}
+
+.funds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px 48px;
+  padding: 32px var(--gutter);
+  background: var(--shade);
+  color: #fff;
+}
+
+.funds div {
+  display: grid;
+  gap: 10px;
+}
+
+.funds h2 {
+  font-size: 26px;
+}
+
+.funds ul {
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 6px 26px;
+  border-radius: 26px;
+  background: var(--sun);
+  color: var(--maroon);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 32px 56px;
+  padding: 40px var(--gutter);
+}
+
+.details div {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.details h2 {
+  font-size: 24px;
+}
+
+.details p,
+.foot p {
+  max-width: 66ch;
+}
+
+.foot {
+  margin-top: auto;
+  padding: 24px var(--gutter) 32px;
+  background: var(--haze);
+}
+
+@media (max-width: 760px) {
+  .week {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+}

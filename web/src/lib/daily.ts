@@ -3,7 +3,7 @@ import { cityIds, cityKey, type CityId } from "./cities.ts";
 import { isoDay } from "./days.ts";
 import type { HeatPayChain } from "./heatpay.ts";
 import { MAX_WORKERS } from "./workerList.ts";
-import type { Forecast } from "./zeus.ts";
+import { WrongRun, type Forecast } from "./zeus.ts";
 
 /** Zeus allows 5 requests a minute. */
 const PAUSE_BETWEEN_CITIES = 13_000;
@@ -119,6 +119,35 @@ export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = fal
     });
   }
   return problems;
+}
+
+/**
+ * Submit today's forecast for the towns no fund is watching, so that every town's page has its own
+ * chart. No payment depends on these. A failure is only written down, and they stop while the wallet
+ * still has twice what the funds could need.
+ */
+export async function forecastOtherTowns({ chain, forecast, keep, log, sleep }: Omit<DailyJob, "dryRun">): Promise<void> {
+  const today = await chain.today();
+  const watched = (await chain.funds()).filter((fund) => fund.active && fund.endDay >= today && isOurs(fund) && cityIds.some((id) => fund.city === cityKey(id)));
+  const payouts = watched.reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
+  const reserve = GAS.submit * SPARE_DAYS * BigInt(new Set(watched.map(({ city }) => city)).size);
+  for (const id of cityIds) {
+    try {
+      if ((await chain.latestForecastDay(cityKey(id))) === today) continue;
+      const { balance, gasPrice } = await chain.fees();
+      if (balance < gasPrice * (2n * (payouts + reserve) + GAS.submit)) {
+        log("other towns: stopped, to keep the network fees for the funds");
+        return;
+      }
+      await sleep(PAUSE_BETWEEN_CITIES);
+      const result = await forecast(id);
+      await keep(id, result);
+      log(`${id}: submitted for its chart ${await chain.submitForecast(cityKey(id), result.day, result.highs, result.fullHash)}`);
+    } catch (error) {
+      log(`  ${id}: no chart today. ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+      if (error instanceof WrongRun) return; // it would be the same for every town
+    }
+  }
 }
 
 const isOurs = ({ workers }: { workers: bigint }) => workers <= BigInt(MAX_WORKERS);

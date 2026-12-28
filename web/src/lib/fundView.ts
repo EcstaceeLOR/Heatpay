@@ -107,7 +107,7 @@ export function daysToCompare({ today, forecast, limits, startDay }: FundReading
 }
 
 /** Every day from tomorrow to the end of the forecast. Days the contract holds no high for have a null high. */
-function comingDays({ today, forecast, limits, startDay }: FundReading): DayColumn[] {
+export function comingDays({ today, forecast, limits, startDay }: Pick<FundReading, "today" | "forecast" | "limits" | "startDay">): DayColumn[] {
   if (!forecast) return [];
   const first = forecast.day + FIRST_DAY_AHEAD;
   const columns: DayColumn[] = [];

@@ -7,7 +7,7 @@
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { privateKeyToAccount } from "viem/accounts";
-import { runDaily } from "../src/lib/daily.ts";
+import { forecastOtherTowns, runDaily } from "../src/lib/daily.ts";
 import { isoDay } from "../src/lib/days.ts";
 import { requireEnv } from "../src/lib/env.ts";
 import { connectHeatPay } from "../src/lib/heatpay.ts";
@@ -19,7 +19,8 @@ const account = privateKeyToAccount(/** @type {`0x${string}`} */ (requireEnv("FO
 const apiKey = requireEnv("ZEUS_API_KEY");
 const folder = new URL("../../.local/forecasts/", import.meta.url);
 
-const problems = await runDaily({
+/** @type {import("../src/lib/daily.ts").DailyJob} */
+const job = {
   chain: connectHeatPay(HeatPay.address, requireEnv("BITTENSOR_RPC_URL"), account),
   forecast: (city) => fetchForecast(city, { apiKey, anyRun: dryRun }),
   async keep(city, { day, raw }) {
@@ -29,6 +30,13 @@ const problems = await runDaily({
   log: console.log,
   sleep: (ms) => new Promise((done) => setTimeout(done, ms)),
   dryRun,
-});
+};
+const problems = await runDaily(job);
+if (!dryRun && process.env.CRON_SECRET) {
+  // By hand, workers' phones are told at once. On other days Vercel's timer does this.
+  const alerts = await fetch("https://heatpay-one.vercel.app/api/alerts", { headers: { authorization: `Bearer ${process.env.CRON_SECRET.trim()}` } }).catch(() => null);
+  console.log("alerts:", alerts ? `${alerts.status} ${await alerts.text()}` : "the site did not answer");
+}
+if (!dryRun && problems.length === 0) await forecastOtherTowns(job);
 console.log(problems.length ? `\nFINISHED WITH ${problems.length} PROBLEM(S). It is safe to run this again.` : "\nFinished with no problems.");
 process.exitCode = problems.length ? 1 : 0;

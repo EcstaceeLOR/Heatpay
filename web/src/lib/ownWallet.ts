@@ -41,11 +41,11 @@ export async function connectOwnWallet({ provider }: FoundWallet): Promise<OwnWa
   const wallet = createWalletClient({ chain, transport: custom(provider) });
   const [address] = await wallet.requestAddresses();
   if (!address) throw new PlainError("Your wallet did not share an address. Unlock it and try again.");
-  await useTestNetwork(provider);
+  await goToTestNetwork(provider);
   return { address, provider };
 }
 
-export async function useTestNetwork(provider: EIP1193Provider): Promise<void> {
+export async function goToTestNetwork(provider: EIP1193Provider): Promise<void> {
   const wallet = createWalletClient({ chain, transport: custom(provider) });
   if ((await wallet.getChainId()) === chain.id) return;
   try {

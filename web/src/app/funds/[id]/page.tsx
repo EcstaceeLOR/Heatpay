@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { Suspense, type CSSProperties } from "react";
+import { Suspense } from "react";
 import { Brand } from "@/app/Brand";
 import { heatPayAddress } from "@/lib/chain";
 import { cachedWarnings } from "@/lib/cachedWarnings";
-import { daysToCompare, degrees, dollars, heightScale, longDate, shortDate, townName, viewFund, weekday, type DayColumn, type FundReading, type FundView } from "@/lib/fundView";
+import { daysToCompare, dollars, longDate, shortDate, townName, viewFund, weekday, type FundReading, type FundView } from "@/lib/fundView";
 import { readFund, readProof } from "@/lib/readFund";
 import { AutoRefresh } from "@/app/AutoRefresh";
+import { Days } from "@/app/Days";
+import { TownMenu } from "@/app/TownMenu";
 import styles from "./fund.module.css";
 import { TakeBack } from "./TakeBack";
 
@@ -40,7 +42,7 @@ export default async function FundPage(props: Props) {
       <AutoRefresh seconds={moving ? 15 : 120} />
       <header className={styles.top}>
         <Brand />
-        <span>{townName(fund)}, fund {fund.id}</span>
+        <div className={styles.where}>{fund.cityId ? <TownMenu current={fund.cityId} atRight /> : <span>{townName(fund)},</span>} <span>fund {fund.id}</span></div>
       </header>
       <div className={styles.head}>
         <h1>{view.headline}</h1>
@@ -113,7 +115,6 @@ function explain(fund: FundReading, { state }: FundView): string {
 
 function Week({ fund, view }: { fund: FundReading; view: FundView }) {
   const { payout, days } = view;
-  const height = heightScale(days);
   const done = payout?.workersDone ?? 0;
   const finished = payout !== null && done >= fund.workers;
   return (
@@ -123,40 +124,11 @@ function Week({ fund, view }: { fund: FundReading; view: FundView }) {
         <p><span className={styles.count}>{done}</span>of {fund.workers} workers {payout ? "paid" : "paid. None due"}</p>
       </div>
       {days.length > 0 ? (
-        <ol className={styles.days}>
-          {days.map((column) => <Day key={column.day} {...column} height={height} />)}
-        </ol>
+        <Days days={days} />
       ) : (
         <p className={styles.emptyWeek}>The coming days appear here when the next forecast arrives.</p>
       )}
     </div>
-  );
-}
-
-function Day({ day, high, limit, hot, height }: DayColumn & { height: (value: number) => number }) {
-  if (high === null) {
-    return (
-      <li className={styles.skipped}>
-        <strong>{weekday(day)}</strong>
-        <span>{shortDate(day)}</span>
-        <span>Payments need 2 days&apos; notice</span>
-      </li>
-    );
-  }
-  const over = hot && limit !== null ? high - limit : 0;
-  const level = !hot ? 0 : over >= 250 ? 3 : over >= 100 ? 2 : 1;
-  const style = { "--high": `${height(high)}%`, "--limit": limit === null ? undefined : `${height(limit)}%` } as CSSProperties;
-  return (
-    <li className={styles.day} data-level={level} style={style}>
-      <span className={styles.bar} />
-      {limit !== null && <span className={styles.limit} />}
-      <span className={styles.label}>
-        <span className={styles.high}>{degrees(high)}</span>
-        <strong>{weekday(day)}</strong>
-        <span>{shortDate(day)}</span>
-        <span>{limit === null ? "Outside the fund" : `Limit ${degrees(limit)}`}</span>
-      </span>
-    </li>
   );
 }
 

@@ -22,7 +22,9 @@ const DAYS_IN_MONTH = 30;
 const number = (value: number) => value.toLocaleString("en");
 const plural = (count: number, word: string) => `${number(count)} ${word}${count === 1 ? "" : "s"}`;
 
-export function StartFund({ today }: { today: number }) {
+type Props = { today: number; town: CityId };
+
+export function StartFund(props: Props) {
   const saved = useSyncExternalStore(onSavedFund, getSavedFund, () => null);
   return (
     <main className={styles.page}>
@@ -30,13 +32,13 @@ export function StartFund({ today }: { today: number }) {
         <Brand />
         <span>Test version. The money has no value.</span>
       </header>
-      {saved ? <Opening saved={saved} /> : <Form today={today} />}
+      {saved ? <Opening saved={saved} /> : <Form {...props} />}
     </main>
   );
 }
 
-function Form({ today }: { today: number }) {
-  const [city, setCity] = useState<CityId>("beitbridge");
+function Form({ today, town }: Props) {
+  const [city, setCity] = useState(town);
   const [dollars, setDollars] = useState(10);
   const [times, setTimes] = useState(2);
   const [months, setMonths] = useState(3);

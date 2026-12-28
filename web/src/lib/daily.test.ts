@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
 import { describe, expect, it, vi } from "vitest";
-import { cityKey, type CityId } from "./cities";
-import { runDaily } from "./daily";
+import { cityIds, cityKey, type CityId } from "./cities";
+import { forecastOtherTowns, runDaily } from "./daily";
 import type { Fund, HeatPayChain } from "./heatpay";
 import { WrongRun, type Forecast } from "./zeus";
 
@@ -170,5 +170,34 @@ describe("runDaily", () => {
     await runDaily({ ...job, dryRun: true });
     expect(job.forecast).toHaveBeenCalledTimes(1);
     for (const send of [chain.submitForecast, chain.trigger, chain.payWorkers, job.keep]) expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe("forecastOtherTowns", () => {
+  it("gives every other town a forecast too, and only once", async () => {
+    const { chain, job } = setup(["beitbridge"]);
+    await runDaily(job);
+    await forecastOtherTowns(job);
+    await forecastOtherTowns(job);
+    expect(chain.submitForecast).toHaveBeenCalledTimes(cityIds.length);
+    expect(job.forecast).toHaveBeenCalledTimes(cityIds.length);
+  });
+
+  it("goes on after one town fails, but stops when the right forecast is not there yet", async () => {
+    const { chain, job } = setup([]);
+    job.forecast.mockRejectedValueOnce(new Error("Zeus is busy"));
+    await forecastOtherTowns(job);
+    expect(chain.submitForecast).toHaveBeenCalledTimes(cityIds.length - 1);
+    const early = setup([]);
+    early.job.forecast.mockRejectedValue(new WrongRun("not yet"));
+    await forecastOtherTowns(early.job);
+    expect(early.job.forecast).toHaveBeenCalledTimes(1);
+  });
+
+  it("never spends the fees the funds may need", async () => {
+    const { chain, job } = setup(["beitbridge"]);
+    chain.fees.mockResolvedValue({ balance: 2n * (130_000n + 90n * 80_000n + 3n * 110_000n) * 10n ** 10n, gasPrice: 10n ** 10n });
+    await forecastOtherTowns(job);
+    expect(job.forecast).not.toHaveBeenCalled();
   });
 });
