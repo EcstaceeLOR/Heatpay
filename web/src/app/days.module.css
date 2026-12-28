@@ -68,6 +68,18 @@
   font-size: 20px;
 }
 
+@media (max-width: 640px) {
+  .small .label {
+    bottom: 10px;
+    left: 6px;
+    font-size: 13px;
+  }
+
+  .small .high {
+    font-size: 14px;
+  }
+}
+
 /* On a phone the week turns on its side: days run down the page and heat grows to the right. */
 @media (max-width: 760px) {
   .days:not(.small) {

@@ -7,11 +7,13 @@ import { Brand } from "@/app/Brand";
 import { heatPayAddress } from "@/lib/chain";
 import { cachedWarnings } from "@/lib/cachedWarnings";
 import { daysToCompare, dollars, longDate, shortDate, townName, viewFund, weekday, type FundReading, type FundView } from "@/lib/fundView";
+import { MOST_WORKERS_NOW } from "@/lib/payNow";
 import { readFund, readProof } from "@/lib/readFund";
 import { AutoRefresh } from "@/app/AutoRefresh";
 import { Days } from "@/app/Days";
 import { TownMenu } from "@/app/TownMenu";
 import styles from "./fund.module.css";
+import { PayNow } from "./PayNow";
 import { TakeBack } from "./TakeBack";
 
 type Props = { params: Promise<{ id: string }> };
@@ -24,7 +26,7 @@ async function load({ params }: Props): Promise<FundReading> {
 }
 
 /** The funds we opened ourselves, with made-up workers. */
-const DEMO_FUNDS = [1, 2, 3];
+const DEMO_FUNDS = [1, 2, 3, 4, 5];
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   // A network failure is shown by the page itself, not by its title.
@@ -50,6 +52,8 @@ export default async function FundPage(props: Props) {
       </div>
 
       <Week fund={fund} view={view} />
+
+      {moving && fund.workers <= MOST_WORKERS_NOW && <PayNow fundId={fund.id} />}
 
       <section className={styles.money} aria-label="Money">
         <p><strong>{dollars(view.left)}</strong> test dollars in the fund</p>
