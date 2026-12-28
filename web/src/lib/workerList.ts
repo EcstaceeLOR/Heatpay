@@ -63,11 +63,13 @@ function splitCells(line: string): string[] {
   });
 }
 
+export const workerLink = (origin: string, fundId: number, address: Address) => `${origin}/w/${fundId}/${address}`;
+
 /** The list as a CSV file with each worker's own link, for the organisation to send out. */
 export function linksFile(workers: readonly Worker[], fundId: number, origin: string): string {
   // A leading =, +, - or @ would make a spreadsheet run the cell as a formula.
   const cell = (value: string) => `"${(/^[=+\-@\t]/.test(value) ? `'${value}` : value).replaceAll('"', '""')}"`;
-  const rows = workers.map(({ name, phone, address }) => [name, phone, `${origin}/w/${fundId}/${address}`].map(cell).join(","));
+  const rows = workers.map(({ name, phone, address }) => [name, phone, workerLink(origin, fundId, address)].map(cell).join(","));
   return ["\ufeffName,Phone,Link", ...rows, ""].join("\r\n");
 }
 

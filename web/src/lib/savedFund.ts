@@ -17,6 +17,8 @@ export type SavedFund = {
   workers: Worker[];
   fundId: number | null;
   locked: boolean;
+  /** Wallets of the workers whose WhatsApp message has been opened, so nobody is missed or asked twice. */
+  invited?: Address[];
 };
 
 const FUND = "heatpay:fund";

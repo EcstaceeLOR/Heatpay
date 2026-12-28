@@ -11,6 +11,7 @@ import { completeMessage, dayPart, localeOf, moneyText, placeName } from "@/lib/
 import { readFund, readProof, readWorker } from "@/lib/readFund";
 import { availableLanguages, chooseLanguage, LANGUAGE_COOKIE, workerText } from "@/lib/workerText";
 import { viewWorker } from "@/lib/workerView";
+import { Alerts } from "./Alerts";
 import { Languages } from "./Languages";
 import { Listen } from "./Listen";
 import { Scene } from "./Scene";
@@ -25,7 +26,16 @@ type Props = {
 };
 
 /** A worker's own page. It must not turn up in a search engine, or pass its address to other sites. */
-export const metadata: Metadata = { title: "Your payment", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { fund, worker } = await params;
+  return {
+    title: "Your payment",
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+    manifest: `/w/${encodeURIComponent(fund)}/${encodeURIComponent(worker)}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: "HeatPay" },
+  };
+}
 
 export default async function WorkerPage({ params, searchParams }: Props) {
   await connection();
@@ -47,6 +57,8 @@ export default async function WorkerPage({ params, searchParams }: Props) {
     ? completeMessage(language, { city: fund.cityId, firstDay: days[0]!, lastDay: days.at(-1)!, amount: fund.amountPerWorker }, draft).text
     : text.states[state].body({ money, place: placeName(fund.cityId, language) });
   const spoken = state === "paid" ? message : `${title}. ${message}`;
+  const publicKey = process.env.ALERTS_PUBLIC_KEY?.trim();
+  const alerts = publicKey && state !== "ended" && <Alerts fund={fund.id} worker={worker} publicKey={publicKey} language={language} text={text.alerts} />;
 
   return (
     <main className={`${styles.page} ${language === "ha" ? `${hausaFont.variable} ${styles.hausa}` : ""}`} lang={language}>
@@ -72,7 +84,9 @@ export default async function WorkerPage({ params, searchParams }: Props) {
         </section>
       )}
       <div className={styles.body}>
+        {state !== "paid" && alerts}
         <Listen key={spoken} text={spoken} locale={locale} listen={text.listen} stop={text.stop} />
+        {state === "paid" && alerts}
         {(state === "paid" || state === "past") && payout !== null && (
           <details className={styles.proof}>
             <summary>{text.proof}</summary>

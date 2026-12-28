@@ -16,18 +16,22 @@
     "message": "node --env-file=.env.local scripts/message.mjs",
     "daily": "node --env-file=.env.local scripts/daily.mjs",
     "demo-fund": "node --env-file=../contracts/.env scripts/demo-fund.mjs",
-    "replay": "node --env-file=../contracts/.env scripts/replay.mjs"
+    "replay": "node --env-file=../contracts/.env scripts/replay.mjs",
+    "test-fund": "node --env-file=../contracts/.env --env-file=.env.local scripts/test-fund.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "viem": "^2.58.15"
+    "viem": "^2.58.15",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^24",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
     "typescript": "~6.0",

@@ -9,9 +9,8 @@ type Settings = { CRON_SECRET?: string; DAILY_JOB_TOKEN?: string };
  * only start jobs, and the job is safe to start twice.
  */
 export async function startDailyJob(authorization: string | null, settings: Settings, get: typeof fetch = fetch): Promise<{ status: number; message: string }> {
-  const secret = settings.CRON_SECRET?.trim();
   const token = settings.DAILY_JOB_TOKEN?.trim();
-  if (!secret || !same(authorization ?? "", `Bearer ${secret}`)) return { status: 401, message: "Not allowed." };
+  if (!isTimer(authorization, settings.CRON_SECRET)) return { status: 401, message: "Not allowed." };
   if (!token) return { status: 503, message: "The token is missing." };
   try {
     const response = await get(JOB_URL, {
@@ -24,6 +23,12 @@ export async function startDailyJob(authorization: string | null, settings: Sett
   } catch {
     return { status: 502, message: "GitHub could not be reached." };
   }
+}
+
+/** Whether a request comes from Vercel's timer, which sends the password it shares with us. */
+export function isTimer(authorization: string | null, cronSecret: string | undefined): boolean {
+  const secret = cronSecret?.trim();
+  return Boolean(secret) && same(authorization ?? "", `Bearer ${secret}`);
 }
 
 /** Compare without giving away, by how long it takes, how much of a guess was right. */

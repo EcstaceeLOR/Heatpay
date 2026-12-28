@@ -87,6 +87,21 @@ The `/start` page needs no wallet. The browser makes a key for the organisation 
 
 This is for the test network only. Real money would need a proper wallet for the organisation.
 
+## Telling workers they have been paid
+
+Once a fund is locked, the organisation sends each worker their own link. A button beside each name opens the organisation's own WhatsApp with the message written, so our server never sees the number.
+
+The worker opens the link and taps "Tell me when I am paid". Their phone then shows an alert when the money arrives, even with the page closed. On an iPhone they must first add the page to their home screen. A phone without internet gets the alert when it is back online.
+
+For this, a phone's own push service (Google, Apple, Mozilla or Microsoft) gives us an address for that phone. We keep it with the worker's wallet address in a private Vercel Blob store, never with a name or phone number, and delete it two weeks after the fund ends. The live site looks for workers to tell at about 04:00, 06:00 and 08:00 UTC, after the daily job ([vercel.json](web/vercel.json)). It decides from the network who has been paid, and tells each phone once. It needs `CRON_SECRET`, `ALERTS_PUBLIC_KEY` and `ALERTS_PRIVATE_KEY` (make the pair with `npx web-push generate-vapid-keys`) and a connected Blob store. Without the keys, the button does not appear.
+
+To try it with real people, put one person on each line of a file (name, phone, wallet address):
+
+```
+npm run test-fund -- open ../.local/friends.txt   # a fund for a made-up town, and a file with everyone's link
+npm run test-fund -- pay 4                        # a made-up forecast, real test payments, then the alerts
+```
+
 ## Putting it online
 
 The site runs on [Vercel](https://vercel.com), with `web` as its root directory. Every push to `main` updates it. It needs `GAS_PRIVATE_KEY`, `DESEARCH_API_KEY` and `CHUTES_API_KEY` in the project's settings, for Production only. Never give it the forecaster's or the deployer's key: the site does not use them. The hourly limit on the fee wallet is counted on the network, so it holds however many servers there are.
@@ -112,9 +127,10 @@ They are also in `deployments.json`. We use this script because Foundry's `forge
 
 **About this test version**
 - The contracts have tests and our own review, but no outside audit. Do not use them with real money.
-- Wallet addresses, amounts and payments are public. Names and phone numbers stay in the organisation's browser, and its key does too: if both the browser and the saved key file are lost, unused money cannot be taken back.
+- Wallet addresses, amounts and payments are public. Names and phone numbers stay in the organisation's browser unless it sends a link with WhatsApp, and its key stays there too: if both the browser and the saved key file are lost, unused money cannot be taken back.
 - Anyone can open a fund, so we pay the network fees only for funds with up to 100 workers, oldest first. A bigger fund still works, but someone else must send its payments.
 - The wallet that helps new organisations with fees holds little. Someone could use it up, and then new funds cannot be opened until we refill it. Funds that are already locked are not affected.
+- Alerts need a smartphone with internet, and the worker must turn them on. Text messages would reach everyone, but we do not send any yet. Without an alert, a worker is still paid.
 - Weather warnings are found by a search and compared by an AI, so they can be wrong. They never affect a payment.
 
 ## Folders

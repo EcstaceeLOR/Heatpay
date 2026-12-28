@@ -9,7 +9,8 @@ import { explainError } from "@/lib/explainError";
 import { longDate } from "@/lib/fundView";
 import { depositFor, openFund, openSteps, type StepId } from "@/lib/openFund";
 import { getSavedFund, onSavedFund, organisationKey, saveFund, type SavedFund } from "@/lib/savedFund";
-import { linksFile, madeUpWorkers, readWorkers } from "@/lib/workerList";
+import { invitation, whatsappLink, whatsappNumber } from "@/lib/whatsapp";
+import { linksFile, madeUpWorkers, readWorkers, workerLink, type Worker } from "@/lib/workerList";
 import styles from "./start.module.css";
 
 const DAYS_IN_MONTH = 30;
@@ -207,20 +208,51 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
   const { name } = getCity(saved.city);
   const saveKey = () => download(`heatpay-fund-${fundId}-key.txt`, `HeatPay fund ${fundId}, ${name}\n\nKeep this file private. Whoever has it can take the fund's unused money after its last day.\n\nTo take back unused money, open ${location.origin}/funds/${fundId} after the last day and choose this file.\n\nWallet key: ${organisationKey()}\n`, "text/plain");
   return (
-    <section className={`${styles.opening} ${styles.locked}`}>
-      <div>
-        <h1>It is locked. Fund&nbsp;{fundId} is watching {name}.</h1>
-        <p>You do not need to do anything else. If unusual heat is forecast, {plural(saved.workers.length, "worker")} will be paid.</p>
-        <div className={styles.tools}><Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link></div>
-      </div>
-      <div className={styles.keep}>
-        <h2>Save these two files now</h2>
-        <p><strong>The workers&apos; links.</strong> Each worker has their own page with their message and payment. Send each person only their own link.</p>
-        <button onClick={() => download(`heatpay-fund-${fundId}-links.csv`, linksFile(saved.workers, fundId, location.origin), "text/csv")}>Save the links</button>
-        <p><strong>The fund&apos;s key.</strong> After the last day, your fund&apos;s page has a button to take back unused money. It works in this browser, or with this file if the browser is cleared. Keep it private.</p>
-        <button onClick={saveKey}>Save the key</button>
-        <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
-      </div>
+    <>
+      <section className={`${styles.opening} ${styles.locked}`}>
+        <div>
+          <h1>It is locked. Fund&nbsp;{fundId} is watching {name}.</h1>
+          <p>You do not need to do anything else. If unusual heat is forecast, {plural(saved.workers.length, "worker")} will be paid.</p>
+          <div className={styles.tools}><Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link></div>
+        </div>
+        <div className={styles.keep}>
+          <h2>Save these two files now</h2>
+          <p><strong>The workers&apos; links.</strong> Each worker has their own page with their message and payment. Send each person only their own link, with WhatsApp below or any other way.</p>
+          <button onClick={() => download(`heatpay-fund-${fundId}-links.csv`, linksFile(saved.workers, fundId, location.origin), "text/csv")}>Save the links</button>
+          <p><strong>The fund&apos;s key.</strong> After the last day, your fund&apos;s page has a button to take back unused money. It works in this browser, or with this file if the browser is cleared. Keep it private.</p>
+          <button onClick={saveKey}>Save the key</button>
+          <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
+        </div>
+      </section>
+      <Invite saved={saved} fundId={fundId} />
+    </>
+  );
+}
+
+/** One tap for each worker. The message opens in the organisation's own WhatsApp, so we never see the number. */
+function Invite({ saved, fundId }: { saved: SavedFund; fundId: number }) {
+  const invited = saved.invited ?? [];
+  const send = ({ name, phone, address }: Worker) => {
+    const text = invitation({ name, city: saved.city, dollars: saved.dollars, link: workerLink(location.origin, fundId, address) });
+    window.open(whatsappLink(whatsappNumber(phone, saved.city), text), "_blank", "noopener,noreferrer");
+    if (!invited.includes(address)) saveFund({ ...saved, invited: [...invited, address] });
+  };
+  return (
+    <section className={styles.invite}>
+      <h2>Send each worker their link</h2>
+      <p>Each button opens your own WhatsApp with the message written. Check the number, then press send. The worker opens the link and taps “Tell me when I am paid”. After that, their phone tells them by itself.</p>
+      <ul>
+        {saved.workers.map((worker) => {
+          const number = whatsappNumber(worker.phone, saved.city);
+          const done = invited.includes(worker.address);
+          return (
+            <li key={worker.address}>
+              <span><strong>{worker.name}</strong><br />{number ? `+${number}` : "No number. WhatsApp will ask who to send it to."}</span>
+              <button data-done={done} onClick={() => send(worker)}>{done ? "Send again" : "Send on WhatsApp"}</button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
