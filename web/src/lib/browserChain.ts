@@ -4,6 +4,7 @@ import { bittensorTestnet as chain, heatPayAddress, testDollarAddress } from "./
 import { PlainError } from "./explainError.ts";
 import { GAS_PRICE, GAS_TO_REFUND, gasToOpenFund } from "./gas.ts";
 import { heatPayAbi, testDollarAbi } from "./heatpay.ts";
+import { findMyFunds, type FundOnNetwork, type MyFund } from "./myFunds.ts";
 import { withTimeLimit, type FundChain } from "./openFund.ts";
 import { shortAddress, goToTestNetwork, type OwnWallet } from "./ownWallet.ts";
 
@@ -44,6 +45,20 @@ export async function readMoney(address: Address): Promise<{ dollars: bigint; ta
   const reader = createPublicClient({ chain, transport: network() });
   const [dollars, tao] = await Promise.all([reader.readContract({ ...dollar, functionName: "balanceOf", args: [address] }), reader.getBalance({ address })]);
   return { dollars, tao };
+}
+
+const FUNDS_AT_ONCE = 50;
+
+/** Every locked fund these wallets opened. The network cannot search by owner, so this looks at each fund. */
+export async function readFundsOf(wallets: Address[]): Promise<MyFund[]> {
+  const reader = createPublicClient({ chain, transport: http(undefined, { batch: true, retryCount: 4, retryDelay: 700, timeout: 20_000 }) });
+  const [count, today] = await Promise.all([reader.readContract({ ...heatPay, functionName: "fundCount" }), reader.readContract({ ...heatPay, functionName: "today" })]);
+  const ids = Array.from({ length: Number(count) }, (_, i) => i + 1);
+  const funds: FundOnNetwork[] = [];
+  while (ids.length > 0) {
+    funds.push(...(await Promise.all(ids.splice(0, FUNDS_AT_ONCE).map(async (id) => ({ ...(await reader.readContract({ ...heatPay, functionName: "getFund", args: [BigInt(id)] })), id })))));
+  }
+  return findMyFunds(funds, wallets, Number(today));
 }
 
 function connect(account: Account | { address: Address; type: "json-rpc" }, transport: Transport, limit: number, ask?: (send: () => Promise<Hex>) => Promise<Hex>): FundChain {

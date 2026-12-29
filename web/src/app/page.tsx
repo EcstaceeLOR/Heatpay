@@ -9,6 +9,7 @@ import { results, split } from "@/lib/results";
 import { viewTown } from "@/lib/towns";
 import { AutoRefresh } from "./AutoRefresh";
 import { Brand } from "./Brand";
+import { MyFunds } from "./MyFunds";
 import { TownCard } from "./TownCard";
 import { Scene } from "./w/[fund]/[worker]/Scene";
 import styles from "./home.module.css";
@@ -32,6 +33,7 @@ export default function Home() {
           <a href="#towns">Towns</a>
           <a href="#questions">Questions</a>
         </nav>
+        <MyFunds />
       </header>
 
       <div className={styles.hero}>
@@ -131,6 +133,7 @@ export default function Home() {
           <Question ask="Is this real money?">Not yet. HeatPay runs on a test network, with test dollars that have no value. Everything else is real: the forecasts, the rule, the payments and the alerts.</Question>
           <Question ask="What do I need to start a fund?">A list with each worker&apos;s name, phone number and wallet address, and a few minutes. You can also try it with made-up workers. You choose the town, the amount for each worker, and how long to watch.</Question>
           <Question ask="How does an organisation pay?">It connects its own wallet app, such as MetaMask, and confirms each step there. The last one sends the money to the fund. To only try it, use the test wallet we make in your browser.</Question>
+          <Question ask="How do I find my fund again?">Press “Connect wallet” at the top of this page and choose the wallet that opened it. Your funds are listed there, with the money left in each. If you used the test wallet, open this page in the same browser.</Question>
           <Question ask="What does a worker need?">A wallet address that starts with 0x. It is free to make in an app such as MetaMask or Trust Wallet. Nobody should ever ask a worker for their recovery phrase or private key.</Question>
           <Question ask="What if no heatwave comes?">Nothing is paid out. After the last day, the organisation takes back all the money that was not used.</Question>
           <Question ask="Who sees the workers' names and numbers?">Only the organisation. They stay in its browser and we never receive them. Wallet addresses and payments are public on the network.</Question>

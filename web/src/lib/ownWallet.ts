@@ -45,6 +45,22 @@ export async function connectOwnWallet({ provider }: FoundWallet): Promise<OwnWa
   return { address, provider };
 }
 
+/**
+ * Which addresses a wallet lets us see. This is only for finding its funds, so it may stay on any network.
+ * `choose` asks the person to pick again, in wallets that can.
+ */
+export async function askAddresses({ provider }: FoundWallet, choose: boolean): Promise<Address[]> {
+  const wallet = createWalletClient({ transport: custom(provider) });
+  if (choose) {
+    await wallet.requestPermissions({ eth_accounts: {} }).catch((error: unknown) => {
+      if (codesIn(error).includes(4001)) throw error;
+    });
+  }
+  const addresses = await wallet.requestAddresses();
+  if (addresses.length === 0) throw new PlainError("Your wallet did not share an address. Unlock it and try again.");
+  return [...addresses];
+}
+
 export async function goToTestNetwork(provider: EIP1193Provider): Promise<void> {
   const wallet = createWalletClient({ chain, transport: custom(provider) });
   if ((await wallet.getChainId()) === chain.id) return;

@@ -6,8 +6,8 @@ import { StartFund } from "./StartFund";
 
 export const metadata: Metadata = { title: "Start a fund" };
 
-export default async function StartPage({ searchParams }: { searchParams: Promise<{ town?: string | string[] }> }) {
+export default async function StartPage({ searchParams }: { searchParams: Promise<{ town?: string | string[]; fund?: string | string[] }> }) {
   await connection();
-  const { town } = await searchParams;
-  return <StartFund today={dayNumber(new Date())} town={typeof town === "string" && isCityId(town) ? town : "beitbridge"} />;
+  const { town, fund } = await searchParams;
+  return <StartFund today={dayNumber(new Date())} town={typeof town === "string" && isCityId(town) ? town : "beitbridge"} again={typeof fund === "string" && /^[1-9]\d{0,8}$/.test(fund) ? Number(fund) : null} />;
 }

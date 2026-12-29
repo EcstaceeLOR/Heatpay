@@ -2,6 +2,7 @@ import type { Address, Hex } from "viem";
 import { generatePrivateKey, privateKeyToAddress } from "viem/accounts";
 import type { CityId } from "./cities.ts";
 import { PlainError } from "./explainError.ts";
+import { TEST_KEY as KEY } from "./knownWallets.ts";
 import type { Worker } from "./workerList.ts";
 
 /**
@@ -24,26 +25,48 @@ export type SavedFund = {
 };
 
 const FUND = "heatpay:fund";
-const KEY = "heatpay:organisation-key";
+/** Locked funds that were put aside to start another, by number. They keep the workers' links at hand. */
+const PAST = "heatpay:past-funds";
 const NOT_SAVED = "This browser does not allow saving, so the fund could be lost. Try a normal window, not a private one.";
 const listeners = new Set<() => void>();
-let last: { raw: string | null; value: SavedFund | null } = { raw: null, value: null };
 
-export function getSavedFund(): SavedFund | null {
-  let raw: string | null = null;
-  try {
-    raw = localStorage.getItem(FUND);
-    if (raw !== last.raw) last = { raw, value: raw ? (JSON.parse(raw) as SavedFund) : null };
-  } catch {
-    last = { raw, value: null };
-  }
-  return last.value;
+/** Read something saved. The same text gives the same object, so a page only draws again after a change. */
+function reader<T>(name: string, nothing: T): () => T {
+  let last = { raw: null as string | null, value: nothing };
+  return () => {
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(name);
+      if (raw !== last.raw) last = { raw, value: raw ? (JSON.parse(raw) as T) : nothing };
+    } catch {
+      last = { raw, value: nothing };
+    }
+    return last.value;
+  };
 }
 
-export function saveFund(fund: SavedFund | null): void {
-  if (fund) localStorage.setItem(FUND, JSON.stringify(fund));
-  else localStorage.removeItem(FUND);
+export const NO_FUNDS: Record<number, SavedFund> = {};
+export const getSavedFund = reader<SavedFund | null>(FUND, null);
+export const getPastFunds = reader(PAST, NO_FUNDS);
+
+function save(name: string, value: object | null): void {
+  if (value) localStorage.setItem(name, JSON.stringify(value));
+  else localStorage.removeItem(name);
   for (const listener of listeners) listener();
+}
+
+export const saveFund = (fund: SavedFund | null) => save(FUND, fund);
+
+/** Change one of the funds put aside, or remove it with its names and numbers. */
+export function savePastFund(id: number, fund: SavedFund | null): void {
+  const { [id]: _, ...others } = getPastFunds();
+  save(PAST, fund ? { ...others, [id]: fund } : others);
+}
+
+/** Keep this fund's list in the browser, and make room for another fund. */
+export function putAside(fund: SavedFund): void {
+  if (fund.locked && fund.fundId !== null) savePastFund(fund.fundId, fund);
+  saveFund(null);
 }
 
 export function onSavedFund(listener: () => void): () => void {
@@ -62,6 +85,23 @@ export function knownKey(): Hex | null {
   } catch {
     return null;
   }
+}
+
+let lastTest: { key: Hex | null; address: Address | null } = { key: null, address: null };
+
+/** The address of the wallet made in this browser, if any. */
+export function testWallet(): Address | null {
+  const key = knownKey();
+  if (key !== lastTest.key) {
+    let address: Address | null = null;
+    try {
+      address = key && privateKeyToAddress(key);
+    } catch {
+      // not a possible key
+    }
+    lastTest = { key, address };
+  }
+  return lastTest.address;
 }
 
 /** Find the key in a saved key file. */

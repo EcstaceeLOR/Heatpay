@@ -4,15 +4,17 @@ import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore, type ChangeEvent, type ReactNode } from "react";
 import type { Address } from "viem";
 import { Brand } from "@/app/Brand";
+import { MyFunds } from "@/app/MyFunds";
 import { WalletPicker } from "@/app/WalletPicker";
 import { connectOrganisation, connectWallet, readMoney } from "@/lib/browserChain";
 import { heatPayAddress, testDollarAddress } from "@/lib/chain";
 import { cityIds, countries, getCity, heatLimits, type CityId } from "@/lib/cities";
 import { explainError } from "@/lib/explainError";
 import { longDate } from "@/lib/fundView";
+import { addWallet } from "@/lib/knownWallets";
 import { depositFor, getDollars, openFund, openSteps, ownWalletSteps, type StepId } from "@/lib/openFund";
-import { shortAddress, type OwnWallet } from "@/lib/ownWallet";
-import { getSavedFund, onSavedFund, organisationKey, saveFund, type SavedFund } from "@/lib/savedFund";
+import { connectOwnWallet, shortAddress, type OwnWallet } from "@/lib/ownWallet";
+import { getPastFunds, getSavedFund, NO_FUNDS, onSavedFund, organisationKey, putAside, saveFund, savePastFund, type SavedFund } from "@/lib/savedFund";
 import { sendLinks } from "@/lib/sendList";
 import { linksFile, madeUpWorkers, readWorkers } from "@/lib/workerList";
 import { Invite, PhoneCodes } from "./Invite";
@@ -24,15 +26,19 @@ const plural = (count: number, word: string) => `${number(count)} ${word}${count
 
 type Props = { today: number; town: CityId };
 
-export function StartFund(props: Props) {
+/** `again` is the number of an earlier fund, to send its workers their links again. */
+export function StartFund({ again, ...props }: Props & { again: number | null }) {
   const saved = useSyncExternalStore(onSavedFund, getSavedFund, () => null);
+  const past = useSyncExternalStore(onSavedFund, getPastFunds, () => NO_FUNDS);
+  const earlier = again !== null && saved?.fundId !== again ? past[again] : undefined;
   return (
     <main className={styles.page}>
       <header className={styles.top}>
         <Brand />
         <span>Test version. The money has no value.</span>
+        {(!saved || saved.locked || earlier) && <MyFunds />}
       </header>
-      {saved ? <Opening saved={saved} /> : <Form {...props} />}
+      {earlier ? <Locked key={again} saved={earlier} fundId={again!} past /> : saved ? <Opening saved={saved} /> : <Form {...props} />}
     </main>
   );
 }
@@ -206,7 +212,9 @@ function Opening({ saved }: { saved: SavedFund }) {
   const connected = (wallet: OwnWallet) => {
     const wrong = saved.wallet && saved.wallet.toLowerCase() !== wallet.address.toLowerCase();
     setProblem(wrong ? `This fund was started with the wallet ${shortAddress(saved.wallet!)}. Choose that one in your wallet app, then connect again.` : "");
-    if (!wrong) setOwn(wallet);
+    if (wrong) return;
+    setOwn(wallet);
+    addWallet(wallet.address);
   };
   const steps = way === "own" ? ownWalletSteps : openSteps;
   const reached = steps.findIndex(({ id }) => id === step);
@@ -233,7 +241,7 @@ function Opening({ saved }: { saved: SavedFund }) {
           </div>
         )}
         {!running && way === "made" && !problem && <p>We give you the test dollars and pay the network&apos;s fees.</p>}
-        {!running && way === "own" && !own && <div className={styles.tools}><WalletPicker onConnected={connected} /></div>}
+        {!running && way === "own" && !own && <div className={styles.tools}><WalletPicker connect={async (wallet) => connected(await connectOwnWallet(wallet))} /></div>}
         {problem && <p className={styles.problem} role="alert">{problem}</p>}
         {!running && way !== null && (
           <>
@@ -314,12 +322,14 @@ function OwnMoney({ wallet, needed, workers, days, children }: OwnMoneyProps) {
   );
 }
 
-function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
+/** `past` is a fund that was put aside to start another one. */
+function Locked({ saved, fundId, past = false }: { saved: SavedFund; fundId: number; past?: boolean }) {
   const { name } = getCity(saved.city);
   const list = { fundId, city: saved.city, dollars: saved.dollars, workers: saved.workers };
+  const change = (fund: SavedFund | null) => (past ? savePastFund(fundId, fund) : saveFund(fund));
   const remember = (address: Address) => {
-    const latest = getSavedFund() ?? saved;
-    if (!latest.invited?.includes(address)) saveFund({ ...latest, invited: [...(latest.invited ?? []), address] });
+    const latest = (past ? getPastFunds()[fundId] : getSavedFund()) ?? saved;
+    if (!latest.invited?.includes(address)) change({ ...latest, invited: [...(latest.invited ?? []), address] });
   };
   const saveKey = () => download(`heatpay-fund-${fundId}-key.txt`, `HeatPay fund ${fundId}, ${name}\n\nKeep this file private. Whoever has it can take the fund's unused money after its last day.\n\nTo take back unused money, open ${location.origin}/funds/${fundId} after the last day and choose this file.\n\nWallet key: ${organisationKey()}\n`, "text/plain");
   return (
@@ -328,7 +338,11 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
         <div>
           <h1>It is locked. Fund&nbsp;{fundId} is watching {name}.</h1>
           <p>You do not need to do anything else. If unusual heat is forecast, {plural(saved.workers.length, "worker")} will be paid.</p>
-          <div className={styles.tools}><Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link></div>
+          <p>To find this fund again, {saved.wallet ? <>connect your wallet on the front page</> : <>open the front page in this browser</>}. It is listed there under “Your funds”.</p>
+          <div className={styles.tools}>
+            <Link className={styles.main} href={`/funds/${fundId}`}>See your fund</Link>
+            {past ? <Link href="/start">Start another fund</Link> : <button onClick={() => putAside(saved)}>Start another fund</button>}
+          </div>
         </div>
         <div className={styles.keep}>
           <h2>{saved.wallet ? "Save this file now" : "Save these two files now"}</h2>
@@ -342,7 +356,11 @@ function Locked({ saved, fundId }: { saved: SavedFund; fundId: number }) {
               <button onClick={saveKey}>Save the key</button>
             </>
           )}
-          <p><button className={styles.plain} onClick={() => saveFund(null)}>Remove the names from this browser and start another fund</button></p>
+          <details>
+            <summary>Remove the workers&apos; names from this browser</summary>
+            <p>Do this on a computer that others use. Save the links first, because we cannot get the names back for you. The fund itself does not change, and you can still find it.</p>
+            <button onClick={() => change(null)}>Remove the names</button>
+          </details>
         </div>
       </section>
       <section className={styles.invite}>

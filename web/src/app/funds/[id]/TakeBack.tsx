@@ -6,8 +6,9 @@ import type { Address, Hex } from "viem";
 import { WalletPicker } from "@/app/WalletPicker";
 import { connectOrganisation, connectWallet } from "@/lib/browserChain";
 import { explainError } from "@/lib/explainError";
+import { addWallet } from "@/lib/knownWallets";
 import { takeBack } from "@/lib/openFund";
-import { shortAddress, type OwnWallet } from "@/lib/ownWallet";
+import { connectOwnWallet, shortAddress, type OwnWallet } from "@/lib/ownWallet";
 import { findKey, keyOpens, knownKey, onSavedFund } from "@/lib/savedFund";
 import styles from "./fund.module.css";
 
@@ -39,6 +40,7 @@ export function TakeBack({ fundId, organisation, left }: Props) {
   const connected = (wallet: OwnWallet) => {
     const fits = wallet.address.toLowerCase() === organisation.toLowerCase();
     setOwn(fits ? wallet : null);
+    if (fits) addWallet(wallet.address);
     setProblem(fits ? "" : `This fund was opened by the wallet ${shortAddress(organisation)}. Choose that one in your wallet app, then connect again.`);
   };
   const press = async () => {
@@ -81,7 +83,7 @@ export function TakeBack({ fundId, organisation, left }: Props) {
             <p>Only the organisation that opened this fund can do this. If you saved a key file, open it. The key stays in this browser.</p>
             <label className={styles.keyFile}>Open the key file<input type="file" accept=".txt,text/plain" onChange={openFile} /></label>
             <p>If you paid from your own wallet, connect it.</p>
-            <WalletPicker onConnected={connected} />
+            <WalletPicker connect={async (wallet) => connected(await connectOwnWallet(wallet))} />
           </>
         )}
         {problem && <p role="alert">{problem}</p>}

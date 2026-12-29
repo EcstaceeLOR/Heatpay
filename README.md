@@ -107,6 +107,8 @@ An organisation can pay in two ways:
 - **Its own wallet app,** such as MetaMask. The page adds the test network, offers free test dollars, and the person confirms each step in the wallet. The last one sends the money. Only that wallet can take back what is not used.
 - **A test wallet.** The browser makes a key for the organisation and keeps it. There is nothing to install or confirm.
 
+To find a fund again, press "Connect wallet" on the front page. It lists every locked fund that wallet opened, with the money left in each. This list comes from the network, so it also works on another computer. A test wallet's funds are listed by themselves, in the browser that made it. An organisation can start another fund without losing the links of the first.
+
 The workers' names and phone numbers stay in the browser, and our server never receives them. It only sends the wallet a little test TAO for network fees, from `GAS_PRIVATE_KEY` in `web/.env.local`. Use a separate wallet with a small balance for that: about 0.01 test TAO opens a fund for 20 workers. Without the key, the page says that opening funds is not switched on.
 
 This is for the test network only. Real money would need a proper wallet for the organisation.
