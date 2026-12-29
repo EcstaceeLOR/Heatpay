@@ -74,7 +74,7 @@ npm run daily                # submit today's forecast and pay every fund that m
 
 GitHub runs it every morning ([daily.yml](.github/workflows/daily.yml)), between about 01:30 and 07:30 UTC, while Zeus still offers the 00 UTC forecast our rule was tested on. There are five tries, because GitHub can start late or skip one. The first three fail quietly. If something is still wrong at the fourth (05:17 UTC), GitHub sends an email while there is time to run it by hand. It also does so when the forecast wallet is running low on network fees.
 
-As a backup, the live site asks GitHub to start the same job at about 03:00 and 05:00 UTC ([vercel.json](web/vercel.json)). This needs `CRON_SECRET` and `DAILY_JOB_TOKEN` in Vercel's settings, and is off without them. The token can only start and stop jobs in this repository.
+GitHub's own timer is not reliable, and did not start the job on 29 December 2026. So the live site also asks GitHub to start it, once between 03:00 and 04:00 UTC and once between 05:00 and 06:00. That is what ran it that morning ([vercel.json](web/vercel.json)). This needs `CRON_SECRET` and `DAILY_JOB_TOKEN` in Vercel's settings, and is off without them. The token can only start and stop jobs in this repository.
 
 It needs two repository secrets, `ZEUS_API_KEY` and `FORECASTER_PRIVATE_KEY`. Zeus's exact replies are saved with each run, locked so that only the holder of `.local/forecast-lock.key` can read them. To open one:
 
@@ -85,7 +85,7 @@ openssl cms -decrypt -binary -inform DER -inkey .local/forecast-lock.key -in for
 
 To run it by hand instead, it needs `ZEUS_API_KEY`, `BITTENSOR_RPC_URL` and `FORECASTER_PRIVATE_KEY` in `web/.env.local`. If it fails, run it again: it carries on without submitting or paying twice.
 
-After the funds, the job also submits a forecast for every other town, so each one has a chart on its own page (`/towns/kano`). It stops doing this while the wallet holds less than twice the fees the funds could need.
+After the funds, the job also submits a forecast for every other town, so each one has a chart on its own page (`/towns/kano`). It stops doing this while the wallet holds less than twice the fees that the funds with money left could need.
 
 A fund locked while unusual heat is already in the forecast does not have to wait for the morning. Its page has a button that pays the workers at once, with fees from `GAS_PRIVATE_KEY`, for up to 30 workers. Anyone can press it, because the contract checks the rule.
 
