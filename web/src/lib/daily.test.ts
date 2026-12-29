@@ -200,4 +200,17 @@ describe("forecastOtherTowns", () => {
     await forecastOtherTowns(job);
     expect(job.forecast).not.toHaveBeenCalled();
   });
+
+  it("keeps nothing aside for a fund that is too empty to pay again", async () => {
+    const { chain, job, funds } = setup(["beitbridge", "yola"]);
+    funds[1]!.balance = 899n; // one short of 90 workers at 10 each
+    chain.fees.mockResolvedValue({ balance: (2n * (130_000n + 90n * 80_000n + 6n * 110_000n) + 110_000n) * 10n ** 10n, gasPrice: 10n ** 10n });
+    await forecastOtherTowns(job);
+    expect(job.forecast).toHaveBeenCalledTimes(cityIds.length);
+    funds[1]!.balance = 900n;
+    job.forecast.mockClear();
+    chain.latestForecastDay.mockResolvedValue(0);
+    await forecastOtherTowns(job);
+    expect(job.forecast).not.toHaveBeenCalled();
+  });
 });

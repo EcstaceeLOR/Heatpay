@@ -1,7 +1,7 @@
 import { formatEther } from "viem";
 import { cityIds, cityKey, type CityId } from "./cities.ts";
 import { isoDay } from "./days.ts";
-import type { HeatPayChain } from "./heatpay.ts";
+import type { Fund, HeatPayChain } from "./heatpay.ts";
 import { MAX_WORKERS } from "./workerList.ts";
 import { WrongRun, type Forecast } from "./zeus.ts";
 
@@ -93,10 +93,7 @@ export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = fal
   }
   await attempt("network fees", async () => {
     const { balance, gasPrice } = await chain.fees();
-    const payouts = running
-      .filter((fund) => cities.some((id) => fund.city === cityKey(id)))
-      .reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
-    const needed = gasPrice * (payouts + reserve);
+    const needed = gasPrice * (gasForPayouts(running) + reserve);
     log(`network fees: the forecast wallet has ${formatEther(balance)} test TAO, and should keep at least ${formatEther(needed)}`);
     if (balance < needed) throw new Error("the forecast wallet is running low. Send it some test TAO.");
   });
@@ -128,8 +125,8 @@ export async function runDaily({ chain, forecast, keep, log, sleep, dryRun = fal
  */
 export async function forecastOtherTowns({ chain, forecast, keep, log, sleep }: Omit<DailyJob, "dryRun">): Promise<void> {
   const today = await chain.today();
-  const watched = (await chain.funds()).filter((fund) => fund.active && fund.endDay >= today && isOurs(fund) && cityIds.some((id) => fund.city === cityKey(id)));
-  const payouts = watched.reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
+  const watched = (await chain.funds()).filter((fund) => fund.active && fund.endDay >= today && isOurs(fund) && inKnownTown(fund));
+  const payouts = gasForPayouts(watched);
   const reserve = GAS.submit * SPARE_DAYS * BigInt(new Set(watched.map(({ city }) => city)).size);
   for (const id of cityIds) {
     try {
@@ -150,4 +147,11 @@ export async function forecastOtherTowns({ chain, forecast, keep, log, sleep }: 
   }
 }
 
-const isOurs = ({ workers }: { workers: bigint }) => workers <= BigInt(MAX_WORKERS);
+const isOurs = ({ workers }: Fund) => workers <= BigInt(MAX_WORKERS);
+const inKnownTown = ({ city }: Fund) => cityIds.some((id) => city === cityKey(id));
+
+/** Enough gas for one payout from every fund that can still make one. An empty fund cannot. */
+const gasForPayouts = (funds: Fund[]) =>
+  funds
+    .filter((fund) => inKnownTown(fund) && fund.balance >= fund.amountPerWorker * fund.workers)
+    .reduce((gas, { workers }) => gas + GAS.trigger + GAS.worker * workers, 0n);
