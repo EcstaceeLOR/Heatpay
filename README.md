@@ -6,9 +6,9 @@ An NGO or cooperative locks money in a fund, sets a heat rule for a city and add
 
 **See it live: [heatpay-one.vercel.app](https://heatpay-one.vercel.app)**. It runs on Bittensor's EVM test network, with test money only. Start with the [replay of a real heatwave](https://heatpay-one.vercel.app/replay) or [how often the rule was right](https://heatpay-one.vercel.app/results).
 
-**First payout from a live forecast: 28 December 2026.** That morning's Zeus forecast for Beitbridge, Zimbabwe, showed three days above the town's limit, starting on 30 December. The contract unlocked the money and paid all 20 (made-up) workers 36 seconds after the forecast was sent. [See the fund and its transactions](https://heatpay-one.vercel.app/funds/2). This shows that the payment works, not that the forecast was right: the heat has not happened yet.
+**First payout from a live forecast: 28 December 2026.** That morning's Zeus forecast for Beitbridge, Zimbabwe, showed three days above the town's limit, starting on 30 December. The contract unlocked the money and paid all 20 (made-up) workers 36 seconds after the forecast was sent. [See the fund and its transactions](https://heatpay-one.vercel.app/funds/2). This shows that the payment works, not that the forecast was right, because the money went out before the heat. For that, see [how often the rule was right](https://heatpay-one.vercel.app/results).
 
-What is still to do is tracked in [issues](https://github.com/EcstaceeLOR/Heatpay/issues).
+**Unused money goes back.** On 30 December 2026 we ran a whole fund on the test network, from opening it to returning the last 20 test dollars (transaction `0xfc85f7ce4de55cf05d0b389b1468bb69b72022eaf13004864123c56550b0ae75`). It ran on the replay contract, which is the same code with a calendar we can move.
 
 ## How it works
 
@@ -63,7 +63,7 @@ npm run deploy -- TestDollar
 npm run deploy -- HeatPay <token address> <forecaster address>
 ```
 
-Then `npm run try-testnet` runs a whole fund: create, add 101 workers, pay in, trigger and pay everyone. It uses made-up forecast numbers for a made-up city, and also needs `FORECASTER_PRIVATE_KEY` in `web/.env.local`.
+Then `npm run try-testnet` runs a whole fund: create, add 101 workers, pay in, trigger and pay everyone. It uses made-up forecast numbers for a made-up city, and also needs `FORECASTER_PRIVATE_KEY` in `web/.env.local`. `npm run try-testnet -- whole` does the same with 3 workers on the replay contract, and takes back the unused money too.
 
 **The daily job**
 

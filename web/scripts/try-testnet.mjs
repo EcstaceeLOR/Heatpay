@@ -3,6 +3,9 @@
  *
  *   npm run try-testnet             create, fund, trigger and pay
  *   npm run try-testnet -- refund 1 return fund 1's unused money, once its last day has passed
+ *   npm run try-testnet -- whole    all of it with 3 workers, on the replay contract. That is the same
+ *                                   code with a calendar we can move, so the refund need not wait.
+ *   npm run try-testnet -- refund 2 replay   the same refund, for a fund on the replay contract
  */
 import { readFile } from "node:fs/promises";
 import { createPublicClient, createWalletClient, formatEther, formatUnits, http, keccak256, parseEther, stringToHex } from "viem";
@@ -16,9 +19,12 @@ const json = async (path) => JSON.parse(await readFile(new URL(path, import.meta
 const account = (name) => privateKeyToAccount(/** @type {`0x${string}`} */ (requireEnv(name)));
 const live = (await json("../../deployments.json"))[chain.id];
 const token = { address: live.TestDollar.address, abi: (await json("../../contracts/out/TestDollar.sol/TestDollar.json")).abi };
-const pay = { address: live.HeatPay.address, abi: (await json("../../contracts/out/HeatPay.sol/HeatPay.json")).abi };
+const whole = process.argv[2] === "whole";
+const replay = whole || process.argv[4] === "replay";
+const name = replay ? "ReplayHeatPay" : "HeatPay";
+const pay = { address: live[name].address, abi: (await json(`../../contracts/out/${name}.sol/${name}.json`)).abi };
 const organisation = account("DEPLOYER_PRIVATE_KEY");
-const forecaster = account("FORECASTER_PRIVATE_KEY");
+const forecaster = replay ? organisation : account("FORECASTER_PRIVATE_KEY");
 
 const transport = http(requireEnv("BITTENSOR_RPC_URL"));
 const reader = createPublicClient({ chain, transport });
@@ -48,12 +54,18 @@ function check(ok, what) {
 
 if ((await reader.getChainId()) !== chain.id) throw new Error("This is not the test network.");
 
-if (process.argv[2] === "refund") {
-  const id = BigInt(process.argv[3] ?? "");
+/** @param {bigint} id */
+async function refund(id) {
+  const { balance, endDay } = await read(pay, "getFund", [id]);
+  if (replay) await send(forecaster, pay, "setToday", [endDay + 1]);
   const before = await read(token, "balanceOf", [organisation.address]);
-  const { balance } = await read(pay, "getFund", [id]);
   await send(organisation, pay, "refund", [id]);
   check((await read(token, "balanceOf", [organisation.address])) - before === balance, `${formatUnits(balance, 6)} TESTUSD returned`);
+  check((await read(pay, "getFund", [id])).balance === 0n, "the fund is empty");
+}
+
+if (process.argv[2] === "refund") {
+  await refund(BigInt(process.argv[3] ?? ""));
   process.exit();
 }
 
@@ -62,9 +74,10 @@ if ((await reader.getBalance({ address: forecaster.address })) < parseEther("0.0
   await confirm(await wallet.sendTransaction({ account: organisation, to: forecaster.address, value: parseEther("0.03") }), "fuel forecaster");
 }
 
-const WORKERS = 101; // one more than a batch
+const WORKERS = whole ? 3 : 101; // 101 is one more than a batch
 const AMOUNT = 10_000000n;
-const DEPOSIT = 1_500_000000n;
+const DEPOSIT = whole ? 50_000000n : 1_500_000000n;
+if (whole) await send(forecaster, pay, "setToday", [Math.floor(Date.now() / 86_400_000) - 10]);
 const today = Number(await read(pay, "today"));
 const city = keccak256(stringToHex(`made-up city ${Date.now()}`));
 const workers = Array.from({ length: WORKERS }, (_, i) => `0x${keccak256(stringToHex(`${city} worker ${i}`)).slice(-40)}`)
@@ -82,8 +95,7 @@ check((await read(pay, "spellToPay", [id])) === 0n, "nothing to pay before a for
 await send(forecaster, pay, "submitForecast", [city, today, [3800, 3900, 4000, 3000, 3000, 3000], keccak256(stringToHex("made-up forecast"))]);
 check((await read(pay, "spellToPay", [id])) === BigInt(today + 2), "the contract found the hot spell itself");
 await send(organisation, pay, "trigger", [id]);
-await send(organisation, pay, "payWorkers", [id, 1n]);
-await send(organisation, pay, "payWorkers", [id, 1n]);
+for (let paid = 0; paid < WORKERS; paid += 100) await send(organisation, pay, "payWorkers", [id, 1n]);
 
 const balances = [];
 for (let i = 0; i < WORKERS; i += 10) balances.push(...(await Promise.all(workers.slice(i, i + 10).map((w) => read(token, "balanceOf", [w])))));
@@ -92,5 +104,6 @@ const fund = await read(pay, "getFund", [id]);
 check(fund.balance === DEPOSIT - AMOUNT * BigInt(WORKERS), `${formatUnits(fund.balance, 6)} TESTUSD left unused`);
 const refused = await reader.simulateContract({ account: organisation, ...pay, functionName: "refund", args: [id] }).then(() => false, (e) => /FundNotEnded/.test(String(e)));
 check(refused, "a refund before the end date is refused");
+if (whole) await refund(id);
 console.log("cost", formatEther(started - (await reader.getBalance({ address: organisation.address }))), "test TAO");
-console.log(`refund from ${new Date((today + 5) * 86_400_000).toISOString().slice(0, 10)} (UTC): npm run try-testnet -- refund ${id}`);
+if (!whole) console.log(`refund from ${new Date((today + 5) * 86_400_000).toISOString().slice(0, 10)} (UTC): npm run try-testnet -- refund ${id}`);
