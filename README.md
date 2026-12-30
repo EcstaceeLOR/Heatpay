@@ -188,30 +188,7 @@ These rules are enforced on the network, not only on the website.
 
 There is no database of funds or payments. The network holds the truth, and the website reads it from there.
 
-**One morning, step by step**
-
-```mermaid
-sequenceDiagram
-    participant Job as Daily job
-    participant Zeus as Zeus (SN18)
-    participant Contract as HeatPay.sol
-    participant Workers as Workers' wallets
-    participant Site as Website
-    participant Phone as Workers' phones
-    Job->>Zeus: What is today's forecast?
-    Zeus-->>Job: Temperatures for the coming days
-    Job->>Contract: Daily highs + a fingerprint of the full reply
-    Job->>Contract: Is the rule met?
-    alt Three unusual days in a row
-        Contract->>Contract: Set the money aside for every worker
-        Job->>Contract: Pay them
-        Contract->>Workers: The same amount each
-        Site->>Contract: Who was paid?
-        Site->>Phone: You have been paid. Please stay home
-    else Not met
-        Contract-->>Job: Nothing moves
-    end
-```
+![One morning, step by step. First, the daily job asks Zeus for today's forecast. At 06:09:36 the daily highs go to the contract, with a fingerprint of the full reply. At 06:09:48 the contract asks if three days in a row are above the limit. If not, nothing moves until tomorrow. At 06:10:12 every worker gets the same amount. Then the website sees who was paid and alerts their phones.](docs/images/morning.webp)
 
 **Who can do what**
 
